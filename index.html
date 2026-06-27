@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<meta name="robots" content="noindex, nofollow" />
+<title>BPPV Inner-Ear Simulator — interactive 3D viewers</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; font: 16px/1.6 system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+    color: #1a1a1a; background: #f6f7f9;
+  }
+  @media (prefers-color-scheme: dark) {
+    body { color: #e8e8ea; background: #16171a; }
+    .card { background: #212327 !important; border-color: #33363c !important; }
+    a.card:hover { border-color: #6ea8fe !important; }
+    .muted { color: #9aa0a6 !important; }
+    header, footer { border-color: #2a2c31 !important; }
+  }
+  .wrap { max-width: 880px; margin: 0 auto; padding: 2.5rem 1.25rem 4rem; }
+  header { border-bottom: 1px solid #e2e4e8; padding-bottom: 1.25rem; margin-bottom: 1.75rem; }
+  h1 { font-size: 1.7rem; margin: 0 0 .35rem; }
+  .muted { color: #5f6368; }
+  .disclaimer {
+    margin: 1.25rem 0; padding: .85rem 1rem; border-radius: 10px;
+    background: #fff4e5; border: 1px solid #f0c987; color: #6b4e00; font-size: .92rem;
+  }
+  @media (prefers-color-scheme: dark) {
+    .disclaimer { background: #3a2e10; border-color: #6b5417; color: #f0d28a; }
+  }
+  .grid { display: grid; gap: 1rem; grid-template-columns: 1fr; margin: 1.5rem 0; }
+  @media (min-width: 620px) { .grid { grid-template-columns: 1fr 1fr 1fr; } }
+  a.card {
+    display: block; text-decoration: none; color: inherit;
+    background: #fff; border: 1px solid #e2e4e8; border-radius: 12px;
+    padding: 1.1rem; transition: border-color .15s, transform .15s;
+  }
+  a.card:hover { border-color: #1a73e8; transform: translateY(-2px); }
+  a.card h3 { margin: 0 0 .35rem; font-size: 1.05rem; }
+  a.card p { margin: 0; font-size: .88rem; }
+  .badge {
+    display: inline-block; font-size: .72rem; padding: .1rem .45rem; border-radius: 5px;
+    background: #e8eefc; color: #1a4fb0; margin-top: .6rem;
+  }
+  @media (prefers-color-scheme: dark) { .badge { background: #1f3050; color: #9ec1ff; } }
+  footer { margin-top: 2.5rem; padding-top: 1.25rem; border-top: 1px solid #e2e4e8; font-size: .85rem; }
+  footer a { color: #1a73e8; }
+  code { font-size: .85em; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>BPPV Inner-Ear Simulator</h1>
+    <p class="muted">Interactive 3D viewers — qualitative BPPV otoconia dynamics
+    on a published single-specimen human inner-ear geometry,
+    cross-validated to normative literature.</p>
+  </header>
+
+  <div class="disclaimer">
+    <strong>Educational / research use only.</strong> Not a medical device; not
+    for diagnosis or treatment. The physics is synthetic-scaled and
+    qualitative (direction &amp; sequence), not quantitative CFD. Single
+    specimen, cross-validated against normative literature.
+  </div>
+
+  <div class="grid">
+    <a class="card" href="full_labyrinth.html">
+      <h3>Canonical anatomy</h3>
+      <p class="muted">Published single-specimen full membranous labyrinth
+      (semicircular canals, vestibule, cochlea).</p>
+      <span class="badge">cross-validated</span>
+    </a>
+    <a class="card" href="simulator_anatomy.html">
+      <h3>BPPV simulator</h3>
+      <p class="muted">Otoconia animated in a published human labyrinth geometry —
+      multiple canals and episodes (canalithiasis / cupulolithiasis).</p>
+      <span class="badge">simulator</span>
+    </a>
+    <a class="card" href="overlay.html">
+      <h3>Multi-source overlay</h3>
+      <p class="muted">David specimen vs. IE-Map atlas registration assessment.</p>
+      <span class="badge">approximate</span>
+    </a>
+  </div>
+
+  <footer>
+    <p><strong>Attribution.</strong> Inner-ear geometry derived (with
+    modifications) from David et al. 2016, <em>Sci. Rep.</em> 6:32772
+    (CC BY 4.0) and Ahmadi et al., <em>IE-Map</em> (Zenodo 10625570, CC BY 4.0).
+    Normative validation cites Bradshaw et al. 2010 (JARO) and Spedaliere et al.
+    2025 (<em>Anat Rec</em>). See <code>NOTICE</code> and
+    <code>data/PROVENANCE.md</code>.</p>
+    <p class="muted">Code: MIT. Derived geometry assets: CC BY 4.0
+    (see <code>LICENSE</code> / <code>LICENSE-DATA</code>).</p>
+  </footer>
+</div>
+</body>
+</html>

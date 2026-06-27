@@ -1,0 +1,42 @@
+DATA / DERIVED-GEOMETRY LICENSE — CC BY 4.0
+===========================================
+
+This file governs the DERIVED GEOMETRY ASSETS in this repository, as distinct
+from the source code (which is MIT — see LICENSE).
+
+Covered assets
+--------------
+- The inner-ear membranous- and bony-labyrinth geometry embedded in the
+  web/ viewers (web/full_labyrinth.html, web/simulator_anatomy.html,
+  web/overlay.html) and any JSON/coordinate data derived from the upstream
+  scans listed below.
+
+License
+-------
+These derived assets are released under the Creative Commons Attribution 4.0
+International License (CC BY 4.0), matching the license of their upstream
+sources. Full text: https://creativecommons.org/licenses/by/4.0/legalcode
+Summary:        https://creativecommons.org/licenses/by/4.0/
+
+You are free to share and adapt these assets for any purpose, including
+commercially, provided you give appropriate credit (see NOTICE), provide a
+link to the license, and indicate if changes were made.
+
+Indication of changes (required by CC BY 4.0)
+---------------------------------------------
+The geometry redistributed here is NOT the original upstream mesh. It has been
+modified: surface decimation, coordinate normalization, left/right mirroring
+to a canonical side, re-rendering to centerline tubes, and embedding as
+self-contained viewer data. See data/PROVENANCE.md for the full chain.
+
+Upstream sources and their licenses
+-----------------------------------
+- David et al. 2016, "A modelling framework for inner-ear morphology," Sci.
+  Rep. 6:32772 — article and its Supplementary Data 1-3 are CC BY 4.0.
+- Ahmadi et al., IE-Map inner-ear atlas/template — Zenodo record 10625570,
+  CC BY 4.0.
+
+Normative reference statistics (Bradshaw et al. 2010 JARO; Spedaliere et al.
+2025 Anat Rec) are used as CITED NUMERIC FACTS only. No figures, text, or
+meshes from those works are redistributed here. Facts are not copyrightable;
+they are cited, not licensed. See data/PROVENANCE.md and NOTICE.

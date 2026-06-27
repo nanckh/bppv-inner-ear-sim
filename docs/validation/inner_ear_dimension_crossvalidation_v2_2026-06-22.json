@@ -1,0 +1,238 @@
+{
+  "caveats": [
+    "David values are the original authors' Ariadne computation for this exact specimen (mm), superseding v1's noisier mesh circle fit.",
+    "Radius of curvature is not directly comparable across studies: Ariadne uses an enclosed-area-equivalent radius (confirmed: R/sqrt(area/pi) ~ 1.03-1.04); v1's independent arc fit (~2.9 mm lateral) matches Bradshaw's canal-arc definition and the Bradshaw value.",
+    "Spedaliere 2025 (n=54) is the newest/largest normative reference but is bony-labyrinth; it corroborates human normative ranges rather than providing a like-for-like numeric comparison for these membranous values.",
+    "Single specimen: representativeness is assessed against population means, not a guarantee for any individual patient."
+  ],
+  "clinical_output_created": false,
+  "david_morph_file": "Hsapiens_Cor.morph",
+  "endolymph_volumes_mm3": {
+    "Anterior ampulla": 2.018,
+    "Anterior duct": 13.835,
+    "Anterior slender duct": 1.669,
+    "Anterior utricle": 8.359,
+    "Common crus": 1.789,
+    "Division error": -2.998,
+    "Lateral ampulla": 2.116,
+    "Lateral duct": 12.322,
+    "Lateral slender duct": 1.373,
+    "Posterior ampulla": 1.582,
+    "Posterior duct": 6.981,
+    "Posterior slender duct": 2.176,
+    "Posterior utricle": 1.433,
+    "Simple crus": 0.474,
+    "Smoothing effect": -0.726,
+    "Total SCDS volume": 22.012
+  },
+  "interplanar_angle_comparison": [
+    {
+      "bradshaw_mean_deg": 89.443,
+      "bradshaw_sd_deg": 5.73,
+      "david_angle_deg": 92.1,
+      "pair": "lateral_posterior",
+      "verdict": "consistent_within_population",
+      "within_2sd": true,
+      "z_score": 0.46
+    },
+    {
+      "bradshaw_mean_deg": 91.643,
+      "bradshaw_sd_deg": 3.688,
+      "david_angle_deg": 96.67,
+      "pair": "posterior_anterior",
+      "verdict": "consistent_within_population",
+      "within_2sd": true,
+      "z_score": 1.36
+    },
+    {
+      "bradshaw_mean_deg": 85.684,
+      "bradshaw_sd_deg": 4.968,
+      "david_angle_deg": 78.5,
+      "pair": "lateral_anterior",
+      "verdict": "consistent_within_population",
+      "within_2sd": true,
+      "z_score": -1.45
+    }
+  ],
+  "lumen_comparison": [
+    {
+      "canal": "lateral",
+      "david_lumen_radius_mm": 0.175,
+      "within_literature_range": true
+    },
+    {
+      "canal": "posterior",
+      "david_lumen_radius_mm": 0.197,
+      "within_literature_range": true
+    },
+    {
+      "canal": "anterior",
+      "david_lumen_radius_mm": 0.191,
+      "within_literature_range": true
+    }
+  ],
+  "overall_size_comparison_vs_spedaliere": {
+    "cochlear": {
+      "david_mm3": 63.8,
+      "david_mm3_at_1um": 79.9,
+      "spedaliere_mean_mm3": 80.5,
+      "spedaliere_range_mm3": [
+        52.7,
+        107.7
+      ],
+      "spedaliere_sd_mm3": 11.2,
+      "within_normative_range": true,
+      "z_score": -1.49,
+      "z_score_at_1um": -0.05
+    },
+    "derived_scale_um_per_unit": 0.9279,
+    "scale_derivation": "morph lateral lumen (mm) / mesh lateral lumen (units)",
+    "split_method": "approximate plane between membranous cochlea and sacculus centroids (not Spedaliere's round-window/modiolar-axis plane)",
+    "total_inner_ear": {
+      "david_mm3": 172.5,
+      "david_mm3_at_1um": 215.9,
+      "spedaliere_mean_mm3": 199.9,
+      "spedaliere_range_mm3": [
+        143.1,
+        244.6
+      ],
+      "spedaliere_sd_mm3": 22.8,
+      "within_normative_range": true,
+      "z_score": -1.2,
+      "z_score_at_1um": 0.7
+    },
+    "vestibular": {
+      "david_mm3": 108.7,
+      "david_mm3_at_1um": 136.0,
+      "spedaliere_mean_mm3": 118.3,
+      "spedaliere_range_mm3": [
+        82.8,
+        151.8
+      ],
+      "spedaliere_sd_mm3": 14.7,
+      "within_normative_range": true,
+      "z_score": -0.65,
+      "z_score_at_1um": 1.2
+    }
+  },
+  "promotes_to_runtime": false,
+  "radius_comparison": [
+    {
+      "ariadne_over_area_equivalent": 1.034,
+      "bradshaw_mean_mm": 2.685,
+      "bradshaw_sd_mm": 0.216,
+      "canal": "lateral",
+      "david_area_equivalent_radius_mm": 3.615,
+      "david_radius_mm_ariadne": 3.736,
+      "z_score": 4.87
+    },
+    {
+      "ariadne_over_area_equivalent": 1.03,
+      "bradshaw_mean_mm": 3.319,
+      "bradshaw_sd_mm": 0.196,
+      "canal": "posterior",
+      "david_area_equivalent_radius_mm": 4.015,
+      "david_radius_mm_ariadne": 4.135,
+      "z_score": 4.16
+    },
+    {
+      "ariadne_over_area_equivalent": 1.042,
+      "bradshaw_mean_mm": 3.45,
+      "bradshaw_sd_mm": 0.22,
+      "canal": "anterior",
+      "david_area_equivalent_radius_mm": 3.842,
+      "david_radius_mm_ariadne": 4.001,
+      "z_score": 2.51
+    }
+  ],
+  "radius_ratio_bradshaw": {
+    "anterior": 1.285,
+    "lateral": 1.0,
+    "posterior": 1.236
+  },
+  "radius_ratio_david": {
+    "anterior": 1.071,
+    "lateral": 1.0,
+    "posterior": 1.107
+  },
+  "references": {
+    "bradshaw_2010": {
+      "citation": "Bradshaw AP et al. 2010, JARO 11(2):145-159, PMID 19949828",
+      "role": "direct numeric comparator (radii + angles)"
+    },
+    "spedaliere_2025": {
+      "citation": "Spedaliere C et al. 2025, Anat Rec, PMID 41031437",
+      "cochlea_dimensions_mm": {
+        "basal_diameter_A": 8.9,
+        "height_H": 4.18,
+        "width_B": 7.02
+      },
+      "comparison_note": "Characterises the BONY labyrinth, so its per-canal/cochlea dimensions are not a like-for-like comparator for the MEMBRANOUS .morph values; the directly comparable quantity is the TOTAL bony labyrinth volume, checked below against the David bony shell.",
+      "doi": "10.1002/ar.70062",
+      "n_ears": 54,
+      "scc_dimensions_mm": {
+        "lateral": {
+          "h": 3.09,
+          "t": 1.69,
+          "v": 3.58
+        },
+        "posterior": {
+          "h": 4.66,
+          "t": 1.41,
+          "v": 5.66
+        },
+        "superior_anterior": {
+          "h": 5.33,
+          "t": 1.3,
+          "v": 5.57
+        }
+      },
+      "scope": "bony_labyrinth micro-CT normative dimensions + statistical shape model",
+      "volume_mm3": {
+        "cochlear": {
+          "mean": 80.5,
+          "range": [
+            52.7,
+            107.7
+          ],
+          "sd": 11.2
+        },
+        "total_inner_ear": {
+          "mean": 199.9,
+          "range": [
+            143.1,
+            244.6
+          ],
+          "sd": 22.8
+        },
+        "vestibular": {
+          "mean": 118.3,
+          "range": [
+            82.8,
+            151.8
+          ],
+          "sd": 14.7
+        }
+      }
+    }
+  },
+  "report_id": "inner_ear_dimension_crossvalidation_v2_2026_06_22",
+  "specimen_source_key": "david_2016_pmid_27604473",
+  "status": "inner_ear_dimension_crossvalidation_v2_authoritative_report_ready",
+  "supersedes": "inner_ear_dimension_crossvalidation_v1 (radius limitation)",
+  "verdict": {
+    "absolute_radius_directly_comparable_to_bradshaw": false,
+    "all_interplanar_angles_consistent": true,
+    "average_deviation_from_orthogonality_deg": 6.76,
+    "average_deviation_from_planarity_deg": 8.87,
+    "data_source": "ariadne_morph_authoritative_specimen_measurement",
+    "headline": "Using the specimen's own Ariadne morphometry, all three inter-canal angles and the slender-duct lumen radii fall within the Bradshaw 2010 human population, and the lateral canal is the smallest as in humans. The radii of curvature exceed Bradshaw's because Ariadne reports an enclosed-area-equivalent radius of the full streamline loop (R ~ sqrt(area/pi)), not Bradshaw's canal-arc fit -- a definitional difference, not an abnormal specimen. The David bony labyrinth volume -- total AND the cochlear/vestibular split -- falls within the Spedaliere 2025 (n=54) normative ranges, independently confirming the ~1 um/unit scale. The David single specimen is therefore representative of the human population.",
+    "interplanar_angles_consistent_count": 3,
+    "interplanar_angles_total": 3,
+    "lumen_radii_consistent_with_literature": true,
+    "overall_size_within_spedaliere_normative_range": true,
+    "radius_lateral_is_smallest_like_humans": true,
+    "radius_offset_vs_bradshaw_is_definitional": true,
+    "specimen_representative_of_human_population": true
+  }
+}

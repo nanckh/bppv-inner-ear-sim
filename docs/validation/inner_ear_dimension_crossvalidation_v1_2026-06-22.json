@@ -1,0 +1,149 @@
+{
+  "canal_measurements": {
+    "anterior": {
+      "lumen_over_radius": 0.0875,
+      "lumen_radius_source_units": 213.82,
+      "planarity_out_of_plane_deg": 6.77,
+      "planarity_ratio_eig0_over_eig2": 0.01411,
+      "plane_normal": [
+        0.575258,
+        -0.802354,
+        0.159083
+      ],
+      "radius_curvature_source_units": 2442.26,
+      "radius_fit_reliable": false,
+      "radius_fit_residual_fraction": 0.269,
+      "sampled_vertex_count": 39339,
+      "scanref_relative_path": "Surfaces/ls_Hsapiens_Sa.stl",
+      "source_facet_count": 39337
+    },
+    "lateral": {
+      "lumen_over_radius": 0.0651,
+      "lumen_radius_source_units": 188.48,
+      "planarity_out_of_plane_deg": 5.41,
+      "planarity_ratio_eig0_over_eig2": 0.00898,
+      "plane_normal": [
+        0.83123,
+        0.518723,
+        -0.19996
+      ],
+      "radius_curvature_source_units": 2895.09,
+      "radius_fit_reliable": true,
+      "radius_fit_residual_fraction": 0.1081,
+      "sampled_vertex_count": 39285,
+      "scanref_relative_path": "Surfaces/ls_Hsapiens_Sl.stl",
+      "source_facet_count": 39284
+    },
+    "posterior": {
+      "lumen_over_radius": 0.0854,
+      "lumen_radius_source_units": 255.0,
+      "planarity_out_of_plane_deg": 5.74,
+      "planarity_ratio_eig0_over_eig2": 0.01012,
+      "plane_normal": [
+        0.135852,
+        -0.658232,
+        -0.740455
+      ],
+      "radius_curvature_source_units": 2984.36,
+      "radius_fit_reliable": false,
+      "radius_fit_residual_fraction": 0.2492,
+      "sampled_vertex_count": 45888,
+      "scanref_relative_path": "Surfaces/ls_Hsapiens_Sp.stl",
+      "source_facet_count": 45887
+    }
+  },
+  "caveats": [
+    "Bradshaw measures the full semicircular canal; here only the membranous slender duct (Sa/Sl/Sp) is measured -- related but not identical paths.",
+    "Canals are non-planar (Bradshaw twist ~21-26 deg); a single-plane circle fit is least reliable for the most twisted (anterior) canal.",
+    "The unit->mm scale cannot be pinned from radii because the per-canal implied scales disagree; absolute mm values are therefore not reported.",
+    "Next step for full radius validation: a twist-aware full-canal centerline (ampulla+duct+crus) and a 3D circle/helix fit matching Bradshaw's radius definition."
+  ],
+  "clinical_output_created": false,
+  "interplanar_angle_comparison": [
+    {
+      "both_canal_normals_planar": true,
+      "bradshaw_mean_deg": 89.443,
+      "bradshaw_sd_deg": 5.73,
+      "david_angle_deg": 85.39,
+      "pair": "lateral_posterior",
+      "verdict": "consistent_within_population",
+      "within_2sd": true,
+      "z_score": -0.71
+    },
+    {
+      "both_canal_normals_planar": true,
+      "bradshaw_mean_deg": 91.643,
+      "bradshaw_sd_deg": 3.688,
+      "david_angle_deg": 60.76,
+      "pair": "posterior_anterior",
+      "verdict": "outside_population_range",
+      "within_2sd": false,
+      "z_score": -8.37
+    },
+    {
+      "both_canal_normals_planar": true,
+      "bradshaw_mean_deg": 85.684,
+      "bradshaw_sd_deg": 4.968,
+      "david_angle_deg": 88.27,
+      "pair": "lateral_anterior",
+      "verdict": "consistent_within_population",
+      "within_2sd": true,
+      "z_score": 0.52
+    }
+  ],
+  "lumen_over_radius": {
+    "consistent": true,
+    "david_lateral": 0.0651,
+    "literature_range": [
+      0.045,
+      0.065
+    ]
+  },
+  "promotes_to_runtime": false,
+  "radius_ratio_comparison": [
+    {
+      "bradshaw_ratio_to_lateral": 1.0,
+      "canal": "lateral",
+      "david_radius_source_units": 2895.09,
+      "david_ratio_to_lateral": 1.0,
+      "radius_fit_reliable": true,
+      "radius_fit_residual_fraction": 0.1081,
+      "ratio_abs_deviation": 0.0
+    },
+    {
+      "bradshaw_ratio_to_lateral": 1.285,
+      "canal": "anterior",
+      "david_radius_source_units": 2442.26,
+      "david_ratio_to_lateral": 0.844,
+      "radius_fit_reliable": false,
+      "radius_fit_residual_fraction": 0.269,
+      "ratio_abs_deviation": 0.441
+    },
+    {
+      "bradshaw_ratio_to_lateral": 1.236,
+      "canal": "posterior",
+      "david_radius_source_units": 2984.36,
+      "david_ratio_to_lateral": 1.031,
+      "radius_fit_reliable": false,
+      "radius_fit_residual_fraction": 0.2492,
+      "ratio_abs_deviation": 0.205
+    }
+  ],
+  "reference": {
+    "citation": "Bradshaw AP et al. 2010, JARO 11(2):145-159, PMID 19949828",
+    "source_file": "bradshaw_2010_pmid_19949828/official_springer_esm/10162_2009_195_MOESM3_ESM.xls (sheet 'Pooled Ears')"
+  },
+  "report_id": "inner_ear_dimension_crossvalidation_v1_2026_06_22",
+  "specimen_source_key": "david_2016_pmid_27604473",
+  "status": "inner_ear_dimension_crossvalidation_v1_report_ready",
+  "verdict": {
+    "absolute_canal_radius_validated": false,
+    "angles_consistent_with_population_count": 2,
+    "angles_total": 3,
+    "headline": "Inter-canal angles measured from the lateral canal and the lateral lumen/radius ratio are consistent with the Bradshaw 2010 human population; absolute canal radii and the posterior-anterior angle are NOT yet validated because the planar circle fit to the thin membranous slender duct of a twisted canal is not comparable like-for-like with Bradshaw's full-canal measurements.",
+    "lateral_lumen_over_radius_consistent": true,
+    "radius_fits_reliable_count": 1,
+    "radius_fits_total": 3,
+    "specimen_plausibly_human_on_reliable_metrics": true
+  }
+}

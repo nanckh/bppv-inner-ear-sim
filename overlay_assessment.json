@@ -1,0 +1,79 @@
+{
+  "assessment_id": "multi_source_overlay_assessment_v1_2026_06_24",
+  "caveats": [
+    "IE-Map is a 'minimal' partial reconstruction: only PSCC and LSCC are clean curves; common crus is a 3-point stub and the utricle is a receiver cue, not a calibrated centroid.",
+    "Different specimen + different normalisation frame -> no exact correspondence exists; the registration is best-effort only.",
+    "For a faithful multi-source overlay, use same-specimen data or a landmark-based clinical-frame protocol; or compare against the Spedaliere 2025 statistical-shape-model mean (future work)."
+  ],
+  "clean_overlay_achievable": false,
+  "clinical_output_created": false,
+  "overlay_transform_for_viewer": {
+    "rotation": [
+      [
+        0.394814,
+        -0.32649,
+        0.858793
+      ],
+      [
+        -0.694724,
+        0.505593,
+        0.511599
+      ],
+      [
+        -0.601232,
+        -0.798611,
+        -0.027205
+      ]
+    ],
+    "scale": 0.709392,
+    "translation": [
+      -0.309755,
+      0.0762,
+      0.338326
+    ]
+  },
+  "promotes_to_runtime": false,
+  "registration": {
+    "dense_canal_correspondence": {
+      "best_direction_flips": [
+        false,
+        true
+      ],
+      "points_per_canal": 24,
+      "rms_fraction_of_target_spread": 0.641,
+      "scale": 0.7094,
+      "structures_used": [
+        "PSCC",
+        "LSCC"
+      ]
+    },
+    "four_centroid_correspondence": {
+      "rms_fraction_of_target_spread": 0.597,
+      "scale": 0.7367,
+      "structures_used": [
+        "PSCC",
+        "LSCC",
+        "common_crus",
+        "utricle_cue"
+      ]
+    },
+    "method": "similarity transform (scale+rotation+translation, reflection allowed) via Kabsch + optimal scale",
+    "pairwise_distance_ratio_david_over_iemap": {
+      "max": 2.945,
+      "min": 0.562
+    }
+  },
+  "research_use": {
+    "canonical_model_decision": "IE-Map is set aside (not discarded): the canonical anatomy model stays SINGLE-source (David 2016), validated against Bradshaw 2010 and Spedaliere 2025. Mixing sources would inject this registration error into the model and lower accuracy.",
+    "publication_framing": "The quantified cross-source non-alignment (RMS ~64%; distance ratios 0.56-2.95) is candidate material for a methods/cautionary report on naive multi-source labyrinth overlay, alongside the Bradshaw radius-definition difference and the Spedaliere bony-vs-membranous scope distinction."
+  },
+  "rms_fraction_threshold": 0.25,
+  "sources": {
+    "overlaid_specimen": "iemap_2021_pmid_33558581 (minimal partial: PSCC/LSCC/common-crus/utricle cue)",
+    "reference_frame_specimen": "david_2016_pmid_27604473 (single-source full labyrinth)"
+  },
+  "status": "multi_source_overlay_assessment_v1_clean_overlay_not_achievable",
+  "verdict": {
+    "headline": "No global similarity transform co-registers the two sources: the best dense PSCC+LSCC fit leaves RMS = 64% of the David structure spread, and the inter-structure distance ratios span 0.562-2.945 (a clean overlay would give a constant ratio). IE-Map is a minimal/partial reconstruction of a different specimen in a different frame. The overlay viewer is therefore APPROXIMATE and for inspection only; single-source remains the sound basis for the canonical model."
+  }
+}

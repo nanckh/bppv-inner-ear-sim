@@ -1,0 +1,45 @@
+cff-version: 1.2.0
+message: "If you use this software, please cite it as below."
+title: "bppv-inner-ear-sim: an educational qualitative BPPV inner-ear simulator"
+abstract: >-
+  An educational/research, non-clinical simulator of benign paroxysmal
+  positional vertigo (BPPV) otoconia dynamics on a published single-specimen
+  human inner-ear geometry. The geometry is literature-derived and
+  cross-validated to normative ranges; the particle dynamics are synthetic and
+  qualitative, not source-calibrated CFD. Not a medical device; not for
+  diagnosis or treatment.
+type: software
+version: "0.1.0"
+license: MIT
+authors:
+  - family-names: Choi
+    given-names: "Mark Kwang Hee"
+keywords:
+  - BPPV
+  - vestibular
+  - inner ear
+  - semicircular canal
+  - otoconia
+  - simulation
+  - education
+references:
+  - type: article
+    title: "A modelling framework for inner-ear morphology"
+    authors:
+      - family-names: David
+        given-names: R. G.
+    year: 2016
+    journal: "Scientific Reports"
+    volume: 6
+    notes: "Specimen geometry source (CC BY 4.0). doi:10.1038/srep32772"
+  - type: article
+    title: "A mathematical model of human semicircular canal geometry"
+    authors:
+      - family-names: Bradshaw
+        given-names: A. P.
+      - family-names: Curthoys
+        given-names: I. S.
+    year: 2010
+    journal: "Journal of the Association for Research in Otolaryngology"
+    volume: 11
+    notes: "Normative canal radii + inter-canal angles (cited values). PMID 19949828"

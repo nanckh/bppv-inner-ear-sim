@@ -1,0 +1,32 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "bppv-inner-ear-sim"
+version = "0.1.0"
+description = "Educational/research qualitative simulation of BPPV otoconia dynamics on a published single-specimen human inner-ear geometry"
+readme = "README.md"
+requires-python = ">=3.10"
+license = { text = "MIT" }
+authors = [
+  { name = "Mark Kwang Hee Choi" }
+]
+keywords = ["BPPV", "vestibular", "inner-ear", "semicircular-canal", "otoconia", "simulation", "education"]
+dependencies = []
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff"]
+
+[project.urls]
+# Data/asset licensing differs from code licensing — see LICENSE-DATA + NOTICE.
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+pythonpath = ["src"]
+
+[tool.ruff]
+line-length = 100
