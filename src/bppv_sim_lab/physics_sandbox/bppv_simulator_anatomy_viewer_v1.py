@@ -474,7 +474,7 @@ def render_simulator_anatomy_html(payload: dict[str, Any]) -> str:
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>BPPV otoconia in the real labyrinth</title>
+<title>BPPV otoconia in a published human labyrinth geometry</title>
 <style>
   :root {{ color-scheme: dark; }}
   body {{ margin: 0; font-family: system-ui, sans-serif; background: #0c1118; color: #e7edf5; }}
@@ -502,8 +502,9 @@ def render_simulator_anatomy_html(payload: dict[str, Any]) -> str:
 <body>
 <div id="app"></div>
 <header>
-  <h1>BPPV otoconia travelling through the real semicircular canal</h1>
-  <p>anatomy: David 2016 (reference-validated) &middot; simulator: particle_fluid_runtime_v1 &middot; non-clinical</p>
+  <h1>BPPV otoconia travelling through a published human semicircular-canal geometry</h1>
+  <p>anatomy: David 2016 single specimen (cross-validated to normative ranges) &middot; simulator: particle_fluid_runtime_v1 (synthetic, qualitative) &middot; non-clinical</p>
+  <p style="margin:4px 0 0;font-size:11px;color:#d9b27a;max-width:760px;line-height:1.45;"><strong>Educational / research use only &mdash; not a medical device, not for diagnosis or treatment.</strong> Geometry derived (decimated, normalized, mirrored) from David et&nbsp;al. 2016 (Sci.&nbsp;Rep. 6:32772, CC&nbsp;BY&nbsp;4.0); canal dimensions cross-validated to Bradshaw et&nbsp;al. 2010. Particle dynamics are synthetic and qualitative, not source-calibrated CFD. See NOTICE / LICENSE-DATA.</p>
   <select id="episode">{options}</select>
 </header>
 <div id="hud">

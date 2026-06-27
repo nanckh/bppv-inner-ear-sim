@@ -934,6 +934,7 @@ def render_full_labyrinth_scanref_viewer_html(packet: dict[str, Any]) -> str:
 <header>
   <h1>Inner-ear membranous + bony labyrinth &mdash; ScanRef review</h1>
   <p>{subtitle}</p>
+  <p style="margin:4px 0 0;font-size:11px;color:#d9b27a;max-width:760px;line-height:1.45;"><strong>Educational / research use only &mdash; not a medical device, not for diagnosis or treatment.</strong> Geometry derived (decimated, normalized, mirrored, re-rendered as centerline tubes) from David et&nbsp;al. 2016 (Sci.&nbsp;Rep. 6:32772, CC&nbsp;BY&nbsp;4.0); cross-validated to normative ranges (Bradshaw et&nbsp;al. 2010). See NOTICE / LICENSE-DATA.</p>
 </header>
 <div id="legend">{legend_rows}</div>
 <div id="hint">drag to orbit &middot; scroll to zoom &middot; toggle structures in the legend</div>
