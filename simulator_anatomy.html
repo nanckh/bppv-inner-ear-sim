@@ -10,7 +10,7 @@
   #app { position: fixed; inset: 0; }
   header { position: absolute; top: 0; left: 0; right: 0; padding: 10px 16px;
     background: linear-gradient(#0c1118ee, #0c111800); z-index: 2; }
-  header h1 { margin: 0; font-size: 15px; font-weight: 650; }
+  header h1 { margin: 0; font-size: 15px; font-weight: 650; max-width: calc(100% - 200px); }
   header p { margin: 3px 0 0; font-size: 12px; color: #9fb0c4; }
   #episode { margin-top: 6px; background: #16202e; color: #e7edf5; border: 1px solid #2a3a4d;
     border-radius: 6px; padding: 5px 8px; font-size: 13px; }
@@ -26,16 +26,32 @@
   #controls button { background: #1f8fff; color: #fff; border: 0; border-radius: 6px; padding: 6px 14px; cursor: pointer; font-size: 13px; }
   #scrub { flex: 1; }
   #stepLabel { font-size: 12px; color: #9fb0c4; min-width: 64px; }
+  nav.topnav { position: absolute; top: 10px; right: 12px; z-index: 3; display: flex; gap: 8px; }
+  nav.topnav a, nav.topnav button { background: #16202ecc; color: #cfe0f2; border: 1px solid #2a3a4d;
+    border-radius: 6px; padding: 5px 10px; font-size: 12px; text-decoration: none; cursor: pointer; }
+  nav.topnav a:hover, nav.topnav button:hover { border-color: #4a6a8d; }
+  details.legal { margin: 4px 0 0; max-width: 760px; }
+  details.legal > summary { cursor: pointer; color: #d9b27a; font-size: 11px; list-style: none; }
+  details.legal > summary::-webkit-details-marker { display: none; }
+  details.legal > summary::before { content: "\2139 "; }
+  details.legal p { margin: 5px 0 0; font-size: 11px; color: #d9b27a; line-height: 1.45; }
+  #guide { position: absolute; left: 16px; bottom: 64px; z-index: 2; max-width: 330px;
+    background: #131c28e6; border: 1px solid #243245; border-radius: 8px; padding: 9px 11px;
+    font-size: 11.5px; color: #b8c6d8; line-height: 1.5; }
+  #guide b { color: #e7edf5; } #guide .hint { color: #8aa0b8; margin-top: 6px; display: block; }
 </style>
 </head>
 <body>
 <div id="app"></div>
+<nav class="topnav"><a href="index.html">&larr; Home</a><button id="resetView" title="Reset camera">&#x21bb; Reset view</button></nav>
 <header>
   <h1>BPPV otoconia travelling through a published human semicircular-canal geometry</h1>
   <p>anatomy: David 2016 single specimen (cross-validated to normative ranges) &middot; simulator: particle_fluid_runtime_v1 (synthetic, qualitative) &middot; non-clinical</p>
-  <p style="margin:4px 0 0;font-size:11px;color:#d9b27a;max-width:760px;line-height:1.45;"><strong>Educational / research use only &mdash; not a medical device, not for diagnosis or treatment.</strong> Geometry derived (decimated, normalized, mirrored) from David et&nbsp;al. 2016 (Sci.&nbsp;Rep. 6:32772, CC&nbsp;BY&nbsp;4.0); canal dimensions cross-validated to Bradshaw et&nbsp;al. 2010. Particle dynamics are synthetic and qualitative, not source-calibrated CFD. See NOTICE / LICENSE-DATA.</p>
+  <details class="legal"><summary>disclaimer &amp; sources</summary>
+  <p><strong>Educational / research use only &mdash; not a medical device, not for diagnosis or treatment.</strong> Geometry derived (decimated, normalized, mirrored) from David et&nbsp;al. 2016 (Sci.&nbsp;Rep. 6:32772, CC&nbsp;BY&nbsp;4.0); canal dimensions cross-validated to Bradshaw et&nbsp;al. 2010. Particle dynamics are synthetic and qualitative, not source-calibrated CFD. See NOTICE / LICENSE-DATA.</p></details>
   <select id="episode"><option value='posterior'>Posterior canal — Dix-Hallpike</option><option value='lateral'>Lateral canal — supine roll test</option><option value='lateral_cupulolithiasis'>Lateral canal — cupulolithiasis (persistent)</option></select>
 </header>
+<div id="guide"><b>What you are seeing.</b> Otoconia (displaced crystals) drift along the semicircular canal under gravity through the maneuver. The <b>cupula deflection</b> bar rises as they reach the ampullary end; the <b>nystagmus</b> bar is a qualitative slow-phase proxy &mdash; not a measured clinical sign.<span class="hint">drag to orbit &middot; scroll to zoom</span></div>
 <div id="hud">
   <div class="phase" id="phase">—</div>
   <div>cupula deflection</div><div class="bar"><div id="cupFill"></div></div>
@@ -62,6 +78,9 @@ const renderer = new THREE.WebGLRenderer({ antialias: true });
 renderer.setPixelRatio(devicePixelRatio); renderer.setSize(innerWidth, innerHeight);
 document.getElementById("app").appendChild(renderer.domElement);
 const controls = new OrbitControls(camera, renderer.domElement); controls.enableDamping = true;
+const camHome = camera.position.clone();
+document.getElementById("resetView").addEventListener("click", () => { camera.position.copy(camHome); controls.target.set(0,0,0); controls.update(); });
+addEventListener("error", (e) => { console.error("[viewer] uncaught error:", e.message || e.error || e); });
 scene.add(new THREE.AmbientLight(0xffffff, 0.62));
 const kl = new THREE.DirectionalLight(0xffffff, 0.9); kl.position.set(2,3,2); scene.add(kl);
 const fl = new THREE.DirectionalLight(0x88aaff, 0.4); fl.position.set(-2,-1,-2); scene.add(fl);
@@ -98,7 +117,10 @@ let current = D.episodeOrder[0];
 function ep() { return D.episodes[current]; }
 function setFrame(ft) {
   const E = ep(), F = E.frames, nF = F.length;
-  const i0 = Math.min(Math.floor(ft), nF-1), i1 = Math.min(i0+1, nF-1), u = ft-i0;
+  if (!nF) return;
+  if (!Number.isFinite(ft)) ft = 0;
+  let i0 = Math.floor(ft); if (i0 < 0) i0 = 0; else if (i0 > nF-1) i0 = nF-1;
+  const i1 = i0 < nF-1 ? i0+1 : i0, u = ft-i0;
   const a = F[i0].p, b = F[i1].p, N = E.particleCount, r = E.particleRadius;
   for (let k=0;k<maxN;k++) {
     if (k < N) {

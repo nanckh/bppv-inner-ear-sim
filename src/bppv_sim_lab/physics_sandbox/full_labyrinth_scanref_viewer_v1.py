@@ -915,11 +915,23 @@ def render_full_labyrinth_scanref_viewer_html(packet: dict[str, Any]) -> str:
   #app {{ position: fixed; inset: 0; }}
   header {{ position: absolute; top: 0; left: 0; right: 0; padding: 10px 16px;
     background: linear-gradient(#0c1118ee, #0c111800); z-index: 2; pointer-events: none; }}
-  header h1 {{ margin: 0; font-size: 15px; font-weight: 650; }}
+  header h1 {{ margin: 0; font-size: 15px; font-weight: 650; max-width: calc(100% - 200px); }}
   header p {{ margin: 3px 0 0; font-size: 12px; color: #9fb0c4; }}
-  #legend {{ position: absolute; top: 58px; left: 16px; z-index: 2;
-    background: #131c28dd; border: 1px solid #243245; border-radius: 8px;
-    padding: 8px; max-height: 80vh; overflow: auto; font-size: 12px; }}
+  #legend {{ background: #131c28dd; border: 1px solid #243245; border-radius: 8px;
+    padding: 8px; max-height: 64vh; overflow: auto; font-size: 12px; margin-top: 6px; }}
+  nav.topnav {{ position: absolute; top: 10px; right: 12px; z-index: 3; display: flex; gap: 8px; }}
+  nav.topnav a, nav.topnav button {{ background: #16202ecc; color: #cfe0f2; border: 1px solid #2a3a4d;
+    border-radius: 6px; padding: 5px 10px; font-size: 12px; text-decoration: none; cursor: pointer; }}
+  nav.topnav a:hover, nav.topnav button:hover {{ border-color: #4a6a8d; }}
+  details.legal {{ margin: 4px 0 0; max-width: 760px; }}
+  details.legal > summary {{ cursor: pointer; color: #d9b27a; font-size: 11px; list-style: none; }}
+  details.legal > summary::-webkit-details-marker {{ display: none; }}
+  details.legal > summary::before {{ content: "\\2139 "; }}
+  details.legal p {{ margin: 5px 0 0; font-size: 11px; color: #d9b27a; line-height: 1.45; }}
+  #legendbox {{ position: absolute; top: 94px; left: 16px; z-index: 2; max-width: 250px; opacity: 0.9; }}
+  #legendbox > summary {{ cursor: pointer; list-style: none; background: #16202ecc; color: #cfe0f2;
+    border: 1px solid #2a3a4d; border-radius: 6px; padding: 5px 10px; font-size: 12px; display: inline-block; }}
+  #legendbox > summary::-webkit-details-marker {{ display: none; }}
   .row {{ display: flex; align-items: center; gap: 7px; padding: 3px 4px; cursor: pointer; white-space: nowrap; }}
   .row:hover {{ background: #1c2737; border-radius: 5px; }}
   .swatch {{ width: 12px; height: 12px; border-radius: 3px; flex: none; }}
@@ -931,12 +943,14 @@ def render_full_labyrinth_scanref_viewer_html(packet: dict[str, Any]) -> str:
 </head>
 <body>
 <div id="app"></div>
+<nav class="topnav"><a href="index.html">&larr; Home</a><button id="resetView" title="Reset camera">&#x21bb; Reset view</button></nav>
 <header>
   <h1>Inner-ear membranous + bony labyrinth &mdash; ScanRef review</h1>
   <p>{subtitle}</p>
-  <p style="margin:4px 0 0;font-size:11px;color:#d9b27a;max-width:760px;line-height:1.45;"><strong>Educational / research use only &mdash; not a medical device, not for diagnosis or treatment.</strong> Geometry derived (decimated, normalized, mirrored, re-rendered as centerline tubes) from David et&nbsp;al. 2016 (Sci.&nbsp;Rep. 6:32772, CC&nbsp;BY&nbsp;4.0); cross-validated to normative ranges (Bradshaw et&nbsp;al. 2010). See NOTICE / LICENSE-DATA.</p>
+  <details class="legal"><summary>disclaimer &amp; sources</summary>
+  <p><strong>Educational / research use only &mdash; not a medical device, not for diagnosis or treatment.</strong> Geometry derived (decimated, normalized, mirrored, re-rendered as centerline tubes) from David et&nbsp;al. 2016 (Sci.&nbsp;Rep. 6:32772, CC&nbsp;BY&nbsp;4.0); cross-validated to normative ranges (Bradshaw et&nbsp;al. 2010). See NOTICE / LICENSE-DATA.</p></details>
 </header>
-<div id="legend">{legend_rows}</div>
+<details id="legendbox" open><summary>Structures</summary><div id="legend">{legend_rows}</div></details>
 <div id="hint">drag to orbit &middot; scroll to zoom &middot; toggle structures in the legend</div>
 <script type="importmap">
 {{ "imports": {{ "three": "{THREE_JS_MODULE_URL}",
@@ -958,6 +972,9 @@ renderer.setSize(window.innerWidth, window.innerHeight);
 document.getElementById("app").appendChild(renderer.domElement);
 const controls = new OrbitControls(camera, renderer.domElement);
 controls.enableDamping = true;
+const camHome = camera.position.clone();
+document.getElementById("resetView").addEventListener("click", () => {{ camera.position.copy(camHome); controls.target.set(0,0,0); controls.update(); }});
+addEventListener("error", (e) => {{ console.error("[viewer] uncaught error:", e.message || e.error || e); }});
 
 scene.add(new THREE.AmbientLight(0xffffff, 0.62));
 const key = new THREE.DirectionalLight(0xffffff, 0.9); key.position.set(2, 3, 2); scene.add(key);
