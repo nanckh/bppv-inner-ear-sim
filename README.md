@@ -6,6 +6,8 @@ inner-ear geometry** (cross-validated to normative literature), with
 self-contained interactive 3D viewers. The geometry is literature-derived; the
 particle dynamics are synthetic and qualitative, not source-calibrated CFD.
 
+**▶ Live demo:** https://nanckh.github.io/bppv-inner-ear-sim/
+
 > ⚠️ **Non-clinical, educational/research use only.** This is a mechanistic
 > *teaching and research* simulator. It is **not** a medical device and **not**
 > for patient-specific diagnosis, treatment planning, or any clinical decision.
