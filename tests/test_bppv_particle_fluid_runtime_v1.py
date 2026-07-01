@@ -43,6 +43,12 @@ from bppv_sim_lab.physics_sandbox.particle_fluid_runtime_v1_smoke import (
     run_particle_fluid_runtime_v1_smoke,
     run_single_canal_particle_fluid_runtime_v1_smoke,
 )
+from bppv_sim_lab.physics_sandbox.textbook_source_map import source_library_available
+
+requires_source = pytest.mark.skipif(
+    not source_library_available(),
+    reason="BPPV source library not present locally",
+)
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -312,6 +318,7 @@ def test_particle_fluid_runtime_v1_builds_multi_canal_educational_scenarios() ->
         assert summary["final_visualization_frame"]["phase_label"] == expected_final_phases[canal_id]
 
 
+@requires_source
 def test_particle_fluid_runtime_v1_builds_isolated_posterior_and_horizontal_scenarios() -> None:
     expected_region_counts = {
         "posterior": {"ampulla": 0, "posterior_duct": 43, "common_crus": 18, "utricle": 3},
@@ -392,6 +399,7 @@ def test_particle_fluid_runtime_v1_builds_isolated_posterior_and_horizontal_scen
         run_single_canal_particle_fluid_runtime_v1_smoke("anterior")
 
 
+@requires_source
 def test_particle_fluid_runtime_v1_builds_textbook_constraints_for_common_single_canals() -> None:
     expected_foundation_component = {
         "posterior": "posterior_single_canal_foundation",

@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from bppv_sim_lab.physics_sandbox.source_weighted_modeling import CORE_MODEL_COMPONENTS
 from bppv_sim_lab.physics_sandbox.textbook_source_map import (
     BASE_TEXTBOOK_KEYS,
@@ -9,8 +11,16 @@ from bppv_sim_lab.physics_sandbox.textbook_source_map import (
     TEXTBOOK_MODEL_COMPONENTS,
     VERTIGO_IMBALANCE_TEXTBOOK_KEY,
     build_textbook_foundation_source_map,
+    source_library_available,
     validate_textbook_foundation_source_map,
 )
+
+requires_source = pytest.mark.skipif(
+    not source_library_available(),
+    reason="BPPV source library not present locally",
+)
+
+pytestmark = requires_source
 
 
 def test_textbook_foundation_source_map_locates_canonical_surfaces() -> None:

@@ -39,6 +39,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 from functools import lru_cache
 from html import escape
 from math import atan2, cos, dist, pi, sin
@@ -55,9 +56,20 @@ FULL_LABYRINTH_SCANREF_VIEWER_V1_ID: Final[str] = (
 SOURCE_KEY: Final[str] = "david_2016_pmid_27604473"
 TARGET_SIDE_FRAME: Final[str] = "right_normalized_labyrinth_view"
 
-SOURCE_LIBRARY_ROOT: Final[Path] = (
-    Path(__file__).resolve().parents[4] / "bppv-source-library"
-)
+# The private source geometry library is not committed to this repository. By
+# default it is expected as a sibling directory of the repository checkout; set
+# ``BPPV_SOURCE_LIBRARY_ROOT`` to point at a copy stored elsewhere.
+SOURCE_LIBRARY_ROOT_ENV_VAR: Final[str] = "BPPV_SOURCE_LIBRARY_ROOT"
+
+
+def _resolve_source_library_root() -> Path:
+    override = os.environ.get(SOURCE_LIBRARY_ROOT_ENV_VAR)
+    if override:
+        return Path(override).expanduser()
+    return Path(__file__).resolve().parents[4] / "bppv-source-library"
+
+
+SOURCE_LIBRARY_ROOT: Final[Path] = _resolve_source_library_root()
 DAVID_SCANREF_PREFIX: Final[str] = (
     "source_geometry_intake/david_2016_pmid_27604473/"
     "earbank_testdata_extracted_probe/TestData/TestData/Hsapiens/ScanRef"

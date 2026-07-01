@@ -79,6 +79,18 @@ ruff check .
 The package is stdlib-only (no runtime dependencies). It retains its
 development package name `bppv_sim_lab.physics_sandbox` for import stability.
 
+Some tests are grounded on a private, non-redistributable source library
+(textbook surfaces and single-specimen scan geometry) that is **not** shipped
+with this repository. Those tests **skip automatically** when the library is
+absent, so `pytest` is green on a bare checkout. If you have a local copy, it is
+discovered as a sibling directory of the checkout (`../bppv-source-library`) by
+default; set `BPPV_SOURCE_LIBRARY_ROOT` to point at it anywhere else:
+
+```bash
+export BPPV_SOURCE_LIBRARY_ROOT=/path/to/bppv-source-library
+pytest                 # source-grounded tests now run instead of skipping
+```
+
 ---
 
 ## Repository layout

@@ -33,6 +33,7 @@ ALLOWED_IMPORTS = {
     "html",
     "json",
     "math",
+    "os",
     "pathlib",
     "typing",
 }

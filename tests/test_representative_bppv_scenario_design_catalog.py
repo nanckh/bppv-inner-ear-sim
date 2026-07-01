@@ -4,6 +4,8 @@ import ast
 import json
 from pathlib import Path
 
+import pytest
+
 from bppv_sim_lab.physics_sandbox.particle_fluid_runtime_v1_smoke import (
     run_multi_canal_particle_fluid_runtime_v1_smoke,
     run_multiple_canal_particle_fluid_episode_v1_smoke,
@@ -22,6 +24,12 @@ from bppv_sim_lab.physics_sandbox.representative_bppv_scenario_design_catalog im
     build_representative_bppv_scenario_design_catalog,
     build_representative_bppv_scenario_design_catalog_surface,
     validate_representative_bppv_scenario_design_catalog,
+)
+from bppv_sim_lab.physics_sandbox.textbook_source_map import source_library_available
+
+requires_source = pytest.mark.skipif(
+    not source_library_available(),
+    reason="BPPV source library not present locally",
 )
 
 
@@ -138,6 +146,7 @@ def test_representative_bppv_scenario_catalog_surface_is_runtime_visible() -> No
     assert surface["clinical_output_authorized"] is False
 
 
+@requires_source
 def test_particle_fluid_runtime_reports_expose_representative_catalog() -> None:
     report = run_particle_fluid_runtime_v1_smoke()
     surface = report[RUNTIME_REPORT_SURFACE_FIELD]

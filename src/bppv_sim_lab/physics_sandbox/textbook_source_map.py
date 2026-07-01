@@ -9,6 +9,7 @@ authorize diagnosis, laterality, treatment, or patient-specific behavior.
 
 from __future__ import annotations
 
+import os
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Final
@@ -27,9 +28,21 @@ BASE_TEXTBOOK_KEYS: Final[tuple[str, str]] = (
     VERTIGO_IMBALANCE_TEXTBOOK_KEY,
 )
 
-CANONICAL_SOURCE_LIBRARY_ROOT: Final[Path] = Path(
-    "/Users/neuromark/projects/bppv/bppv-source-library"
-)
+# Environment variable used to point the source map at a locally-available copy
+# of the private (non-redistributable) BPPV source library. When unset, the
+# library is expected as a sibling directory of the repository checkout, which
+# matches the layout used by ``full_labyrinth_scanref_viewer_v1``.
+SOURCE_LIBRARY_ROOT_ENV_VAR: Final[str] = "BPPV_SOURCE_LIBRARY_ROOT"
+
+
+def _resolve_source_library_root() -> Path:
+    override = os.environ.get(SOURCE_LIBRARY_ROOT_ENV_VAR)
+    if override:
+        return Path(override).expanduser()
+    return Path(__file__).resolve().parents[4] / "bppv-source-library"
+
+
+CANONICAL_SOURCE_LIBRARY_ROOT: Final[Path] = _resolve_source_library_root()
 ACTIVE_TEXTBOOK_SURFACE_ROOT: Final[Path] = (
     CANONICAL_SOURCE_LIBRARY_ROOT / "active_textbook_surfaces"
 )
@@ -647,6 +660,18 @@ TEXTBOOK_MODEL_ANCHORS: Final[tuple[TextbookModelAnchor, ...]] = (
         "bedside VOG/positional nystagmus visualization context",
     ),
 )
+
+
+def source_library_available() -> bool:
+    """Return whether the private textbook source library is present locally.
+
+    The textbook surfaces and anchors reference a non-redistributable source
+    library that is not committed to this repository. Callers (and tests) use
+    this guard to skip source-grounded work when the library is absent instead
+    of failing on missing paths.
+    """
+
+    return ACTIVE_TEXTBOOK_SURFACE_ROOT.is_dir()
 
 
 def build_textbook_foundation_source_map() -> dict[str, object]:

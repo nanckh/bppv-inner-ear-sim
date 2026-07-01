@@ -11,8 +11,15 @@ from bppv_sim_lab.physics_sandbox.horizontal_cupulolithiasis_state_schema import
     build_horizontal_cupulolithiasis_p0_state_schema_report,
     validate_horizontal_cupulolithiasis_p0_state_schema_report,
 )
+from bppv_sim_lab.physics_sandbox.textbook_source_map import source_library_available
+
+requires_source = pytest.mark.skipif(
+    not source_library_available(),
+    reason="BPPV source library not present locally",
+)
 
 
+@requires_source
 def test_horizontal_cupulolithiasis_p0_state_schema_is_schema_only() -> None:
     report = build_horizontal_cupulolithiasis_p0_state_schema_report()
 
@@ -37,6 +44,7 @@ def test_horizontal_cupulolithiasis_p0_state_schema_is_schema_only() -> None:
     assert report["clinical_experience_defaults_created"] is False
 
 
+@requires_source
 def test_horizontal_cupulolithiasis_schema_contains_required_fields_in_order() -> None:
     report = build_horizontal_cupulolithiasis_p0_state_schema_report()
 
@@ -67,6 +75,7 @@ def test_horizontal_cupulolithiasis_schema_contains_required_fields_in_order() -
         assert "excerpt" not in field
 
 
+@requires_source
 def test_horizontal_cupulolithiasis_schema_records_enum_domains_without_laterality() -> None:
     report = build_horizontal_cupulolithiasis_p0_state_schema_report()
 
@@ -96,6 +105,7 @@ def test_horizontal_cupulolithiasis_schema_records_enum_domains_without_laterali
         assert all("affected" not in value for value in enum_field["allowed_values"])
 
 
+@requires_source
 def test_horizontal_cupulolithiasis_schema_stays_fail_closed() -> None:
     report = build_horizontal_cupulolithiasis_p0_state_schema_report()
 

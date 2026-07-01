@@ -18,8 +18,15 @@ from bppv_sim_lab.physics_sandbox.horizontal_cupulolithiasis_nystagmus_mapping i
     build_horizontal_cupulolithiasis_nystagmus_mappings,
     validate_horizontal_cupulolithiasis_nystagmus_mapping_report,
 )
+from bppv_sim_lab.physics_sandbox.textbook_source_map import source_library_available
+
+requires_source = pytest.mark.skipif(
+    not source_library_available(),
+    reason="BPPV source library not present locally",
+)
 
 
+@requires_source
 def test_horizontal_cupulolithiasis_nystagmus_mapping_report_is_guarded() -> None:
     report = build_horizontal_cupulolithiasis_nystagmus_mapping_report()
 
@@ -43,6 +50,7 @@ def test_horizontal_cupulolithiasis_nystagmus_mapping_report_is_guarded() -> Non
     assert validate_horizontal_cupulolithiasis_nystagmus_mapping_report(report) == []
 
 
+@requires_source
 def test_attachment_sites_are_not_collapsed_to_same_nystagmus_trajectory() -> None:
     report = build_horizontal_cupulolithiasis_nystagmus_mapping_report()
     mappings = {
@@ -68,6 +76,7 @@ def test_attachment_sites_are_not_collapsed_to_same_nystagmus_trajectory() -> No
     )
 
 
+@requires_source
 def test_utricular_side_is_not_reclassified_as_geotropic_mimic() -> None:
     report = build_horizontal_cupulolithiasis_nystagmus_mapping_report()
 
@@ -83,6 +92,7 @@ def test_utricular_side_is_not_reclassified_as_geotropic_mimic() -> None:
     )
 
 
+@requires_source
 def test_mapping_records_sources_without_body_text_values_or_runtime_promotion() -> None:
     report = build_horizontal_cupulolithiasis_nystagmus_mapping_report()
 

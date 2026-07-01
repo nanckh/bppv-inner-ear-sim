@@ -17,8 +17,15 @@ from bppv_sim_lab.physics_sandbox.horizontal_cupulolithiasis_transition import (
     build_horizontal_cupulolithiasis_p0_transition_scenarios,
     validate_horizontal_cupulolithiasis_p0_transition_report,
 )
+from bppv_sim_lab.physics_sandbox.textbook_source_map import source_library_available
+
+requires_source = pytest.mark.skipif(
+    not source_library_available(),
+    reason="BPPV source library not present locally",
+)
 
 
+@requires_source
 def test_horizontal_cupulolithiasis_transition_report_is_python_reference_only() -> None:
     report = build_horizontal_cupulolithiasis_p0_transition_report()
 
@@ -35,6 +42,7 @@ def test_horizontal_cupulolithiasis_transition_report_is_python_reference_only()
     assert validate_horizontal_cupulolithiasis_p0_transition_report(report) == []
 
 
+@requires_source
 def test_transition_scenarios_separate_attachment_jam_and_mimic_boundaries() -> None:
     report = build_horizontal_cupulolithiasis_p0_transition_report()
     scenarios = {scenario["scenario_key"]: scenario for scenario in report["scenarios"]}
@@ -62,6 +70,7 @@ def test_transition_scenarios_separate_attachment_jam_and_mimic_boundaries() -> 
     assert light_mimic["final_state"]["persistent_nystagmus_proxy"] == 0.0
 
 
+@requires_source
 def test_transition_frames_are_normalized_and_neutral() -> None:
     report = build_horizontal_cupulolithiasis_p0_transition_report()
 
@@ -100,6 +109,7 @@ def test_adherent_cupula_transition_has_sustained_then_adapting_proxy() -> None:
     assert utricular_frames[4]["persistent_nystagmus_proxy"] < 0.0
 
 
+@requires_source
 def test_transition_records_source_rationale_without_body_text_or_values() -> None:
     report = build_horizontal_cupulolithiasis_p0_transition_report()
 
@@ -121,6 +131,7 @@ def test_transition_records_source_rationale_without_body_text_or_values() -> No
         assert "value" not in item
 
 
+@requires_source
 def test_transition_stays_fail_closed() -> None:
     report = build_horizontal_cupulolithiasis_p0_transition_report()
 

@@ -25,6 +25,12 @@ from bppv_sim_lab.physics_sandbox.horizontal_cupulolithiasis_solver_input_contra
     build_horizontal_cupulolithiasis_solver_input_rows,
     validate_horizontal_cupulolithiasis_solver_input_contract_report,
 )
+from bppv_sim_lab.physics_sandbox.textbook_source_map import source_library_available
+
+requires_source = pytest.mark.skipif(
+    not source_library_available(),
+    reason="BPPV source library not present locally",
+)
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
@@ -45,6 +51,7 @@ ALLOWED_IMPORTS = {
 }
 
 
+@requires_source
 def test_horizontal_cupulolithiasis_solver_input_report_is_guarded() -> None:
     report = build_horizontal_cupulolithiasis_solver_input_contract_report()
 
@@ -76,6 +83,7 @@ def test_horizontal_cupulolithiasis_solver_input_report_is_guarded() -> None:
     assert validate_horizontal_cupulolithiasis_solver_input_contract_report(report) == []
 
 
+@requires_source
 def test_solver_input_maps_site_down_rows_to_horizontal_inhibition() -> None:
     report = build_horizontal_cupulolithiasis_solver_input_contract_report()
     rows = {row["solver_input_key"]: row for row in report["solver_input_rows"]}
@@ -94,6 +102,7 @@ def test_solver_input_maps_site_down_rows_to_horizontal_inhibition() -> None:
         assert rows[key]["excitation_inhibition_token"] == "inhibitory_proxy"
 
 
+@requires_source
 def test_solver_input_maps_site_up_rows_to_horizontal_excitation() -> None:
     report = build_horizontal_cupulolithiasis_solver_input_contract_report()
     rows = {row["solver_input_key"]: row for row in report["solver_input_rows"]}
@@ -112,6 +121,7 @@ def test_solver_input_maps_site_up_rows_to_horizontal_excitation() -> None:
         assert rows[key]["excitation_inhibition_token"] == "excitatory_proxy"
 
 
+@requires_source
 def test_solver_input_preserves_attachment_site_response_pattern_difference() -> None:
     report = build_horizontal_cupulolithiasis_solver_input_contract_report()
     rows = {row["solver_input_key"]: row for row in report["solver_input_rows"]}
@@ -140,6 +150,7 @@ def test_solver_input_preserves_attachment_site_response_pattern_difference() ->
     )
 
 
+@requires_source
 def test_solver_input_keeps_boundary_row_nonemitting() -> None:
     report = build_horizontal_cupulolithiasis_solver_input_contract_report()
     rows = {row["solver_input_key"]: row for row in report["solver_input_rows"]}
@@ -155,6 +166,7 @@ def test_solver_input_keeps_boundary_row_nonemitting() -> None:
     assert boundary["response_family_token"] == "response_family_unspecified"
 
 
+@requires_source
 def test_solver_input_records_sources_without_body_text_values_or_runtime_outputs() -> None:
     report = build_horizontal_cupulolithiasis_solver_input_contract_report()
 
@@ -217,6 +229,7 @@ def test_solver_input_objects_reject_runtime_and_mapping_overreach() -> None:
         inconsistent_ewald.validate()
 
 
+@requires_source
 def test_solver_input_builder_order_matches_contract() -> None:
     rows = build_horizontal_cupulolithiasis_solver_input_rows()
 

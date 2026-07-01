@@ -1,5 +1,7 @@
 from __future__ import annotations
 
+import pytest
+
 from bppv_sim_lab.physics_sandbox.cupulolithiasis_solver_design import (
     CUPULOLITHIASIS_SOLVER_COMPONENTS,
     CUPULOLITHIASIS_SOLVER_DESIGN_GUARDS,
@@ -11,7 +13,15 @@ from bppv_sim_lab.physics_sandbox.cupulolithiasis_solver_design import (
 )
 from bppv_sim_lab.physics_sandbox.textbook_source_map import (
     build_textbook_foundation_source_map,
+    source_library_available,
 )
+
+requires_source = pytest.mark.skipif(
+    not source_library_available(),
+    reason="BPPV source library not present locally",
+)
+
+pytestmark = requires_source
 
 
 def test_cupulolithiasis_solver_design_has_three_separated_layers() -> None:

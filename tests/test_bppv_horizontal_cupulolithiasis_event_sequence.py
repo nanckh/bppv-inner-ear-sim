@@ -18,8 +18,15 @@ from bppv_sim_lab.physics_sandbox.horizontal_cupulolithiasis_event_sequence impo
 from bppv_sim_lab.physics_sandbox.horizontal_cupulolithiasis_nystagmus_mapping import (
     HORIZONTAL_CUPULOLITHIASIS_NYSTAGMUS_MAPPING_STATUS,
 )
+from bppv_sim_lab.physics_sandbox.textbook_source_map import source_library_available
+
+requires_source = pytest.mark.skipif(
+    not source_library_available(),
+    reason="BPPV source library not present locally",
+)
 
 
+@requires_source
 def test_horizontal_cupulolithiasis_event_sequence_report_is_guarded() -> None:
     report = build_horizontal_cupulolithiasis_event_sequence_report()
 
@@ -47,6 +54,7 @@ def test_horizontal_cupulolithiasis_event_sequence_report_is_guarded() -> None:
     assert validate_horizontal_cupulolithiasis_event_sequence_report(report) == []
 
 
+@requires_source
 def test_event_sequence_connects_site_context_to_excitation_tokens() -> None:
     report = build_horizontal_cupulolithiasis_event_sequence_report()
     events = {event["event_key"]: event for event in report["events"]}
@@ -68,6 +76,7 @@ def test_event_sequence_connects_site_context_to_excitation_tokens() -> None:
         assert events[key]["excitation_inhibition_token"] == "excitatory_proxy"
 
 
+@requires_source
 def test_event_sequence_keeps_attachment_trajectory_difference() -> None:
     report = build_horizontal_cupulolithiasis_event_sequence_report()
     events = {event["event_key"]: event for event in report["events"]}
@@ -85,6 +94,7 @@ def test_event_sequence_keeps_attachment_trajectory_difference() -> None:
     assert summary["utricular_side_trajectory"] == utricular_pattern
 
 
+@requires_source
 def test_event_sequence_keeps_boundary_event_nonemitting() -> None:
     report = build_horizontal_cupulolithiasis_event_sequence_report()
     events = {event["event_key"]: event for event in report["events"]}
@@ -101,6 +111,7 @@ def test_event_sequence_keeps_boundary_event_nonemitting() -> None:
     assert boundary["maneuver_step_pattern_token"] == "not_attachment_site_specific"
 
 
+@requires_source
 def test_event_sequence_records_sources_without_body_text_or_values() -> None:
     report = build_horizontal_cupulolithiasis_event_sequence_report()
 

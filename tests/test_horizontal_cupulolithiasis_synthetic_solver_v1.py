@@ -5,9 +5,19 @@ import subprocess
 import sys
 from pathlib import Path
 
+import pytest
+
 from bppv_sim_lab.physics_sandbox import (
     horizontal_cupulolithiasis_synthetic_solver_v1 as solver,
 )
+from bppv_sim_lab.physics_sandbox.textbook_source_map import source_library_available
+
+requires_source = pytest.mark.skipif(
+    not source_library_available(),
+    reason="BPPV source library not present locally",
+)
+
+pytestmark = requires_source
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
