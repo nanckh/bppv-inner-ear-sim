@@ -974,7 +974,16 @@ function manualPreset() {
     hud_context: "Manual source-axis path exploration; no clinical inference"
   };
 }
+function presetIdForProvocationScenario(scenario) {
+  const sidePrefix = scenario.side === "left" ? "lt" : "rt";
+  const canalPrefix = scenario.canal_id === "posterior" ? "pscc" : "lscc";
+  return `${sidePrefix}_${canalPrefix}_canalithiasis`;
+}
 function selectedPreset() {
+  if (playbackState.headPoseSource === "provocation_playback") {
+    const scenarioPreset = presetById.get(presetIdForProvocationScenario(activeProvocationScenario()));
+    if (scenarioPreset) return scenarioPreset;
+  }
   const value = document.getElementById("presetSelect").value;
   return presetById.get(value) || manualPreset();
 }
@@ -1001,6 +1010,8 @@ function syncPlaybackStateToControls() {
   playbackState.mainStepperQuaternion = frame.head_quaternion.map(round6);
   document.getElementById("sideSelect").value = scenario.side;
   document.getElementById("canalSelect").value = scenario.canal_id;
+  const scenarioPresetId = presetIdForProvocationScenario(scenario);
+  if (presetById.has(scenarioPresetId)) document.getElementById("presetSelect").value = scenarioPresetId;
   document.getElementById("yawZ").value = frame.head_sliders.yawZ;
   document.getElementById("pitchX").value = frame.head_sliders.pitchX;
   document.getElementById("rollY").value = frame.head_sliders.rollY;
