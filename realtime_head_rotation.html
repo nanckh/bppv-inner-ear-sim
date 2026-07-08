@@ -5,7 +5,7 @@
 <meta name="robots" content="noindex">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <link rel="icon" href="data:,">
-<title>BPPV inner-ear live rotation viewer</title>
+<title>BPPV teaching scenario playback viewer</title>
 <style>
   :root { color-scheme: dark; }
   body { margin: 0; font-family: system-ui, sans-serif; background: #101418; color: #eef4f7; }
@@ -142,8 +142,8 @@
 <body>
 <div id="app"></div>
 <header>
-  <h1>BPPV inner-ear live rotation viewer</h1>
-  <p>Enlarged inner-ear working view with a draggable head model. Turn or nod the head model and the inner ear rotates with it while the otoconia settle under gravity; temporal bone context is optional.</p>
+  <h1>BPPV teaching scenario playback viewer</h1>
+  <p>User-selected teaching scenarios show one playback frame driving head pose, inner-ear orientation, otoconia movement, and phase text; temporal bone context is optional.</p>
   <p><strong>Educational / research use only; not a medical device; not for diagnosis, treatment, or patient-specific planning.</strong></p>
   <p class="attribution">David et al. 2016 (Sci. Rep. 6:32772, CC BY 4.0); canal dimensions cross-validated to Bradshaw et al. 2010. Otoconia dynamics are synthetic and qualitative, not source-calibrated CFD. See NOTICE / LICENSE-DATA.</p>
 </header>
@@ -432,7 +432,7 @@ window.__HEAD_ANCHORED_REALTIME_ROTATION_STATS__ = {
   activeHeadDrag: false,
   lastDragRegion: "none",
   contextMode: CONTEXT_MODE_INNER_EAR_ONLY,
-  visibleContext: "enlarged inner-ear working view with draggable head model inset",
+  visibleContext: "playback-first teaching stage with linked head pose key",
   mainViewFraming: "inner-ear-working-view",
   contextOpacity: CONTEXT_OPACITY_BY_MODE[CONTEXT_MODE_INNER_EAR_ONLY],
   headShellVisible: false,
@@ -827,8 +827,8 @@ function syncContextMode() {
   window.__HEAD_ANCHORED_REALTIME_ROTATION_STATS__.mainViewFraming = "inner-ear-working-view";
   window.__HEAD_ANCHORED_REALTIME_ROTATION_STATS__.visibleContext =
     temporalBoneVisible
-      ? "enlarged inner-ear working view with optional temporal-bone context and draggable head model inset"
-      : "enlarged inner-ear working view with draggable head model inset";
+      ? "playback-first teaching stage with optional temporal-bone context and linked head pose key"
+      : "playback-first teaching stage with linked head pose key";
   window.__HEAD_ANCHORED_REALTIME_ROTATION_STATS__.innerEarVisibilityPriority =
     "inner ear and otoconia remain the readable main working view";
   window.__HEAD_ANCHORED_REALTIME_ROTATION_STATS__.innerEarFocusActive =
