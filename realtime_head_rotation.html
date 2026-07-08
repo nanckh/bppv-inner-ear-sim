@@ -103,9 +103,16 @@
     border-radius: 12px; background: transparent; cursor: grab; touch-action: none; }
   #headPuppetPanel.dragging { cursor: grabbing; border-color: #7dd3fc; }
   #headPuppetPanel .puppet-cap { position: absolute; left: 0; right: 0; top: 0;
+    display: flex; align-items: baseline; justify-content: space-between; gap: 6px;
     padding: 5px 8px; font: 600 10px/1.2 system-ui, sans-serif; letter-spacing: 0.05em;
+    white-space: nowrap;
     text-transform: uppercase; color: #cfe3ec; background: #101a22ee;
     border-radius: 11px 11px 0 0; border-bottom: 1px solid #33454f; pointer-events: none; }
+  #headPuppetPanel .puppet-frame-badge { color: #7dd3fc; font-size: 9px; letter-spacing: 0.02em;
+    text-transform: none; white-space: nowrap; }
+  #headPuppetPanel .puppet-pose { position: absolute; left: 8px; right: 8px; bottom: 23px;
+    padding: 3px 5px; border-radius: 5px; background: #0d151ccc; color: #cfe3ec;
+    font: 600 9.5px/1.2 system-ui, sans-serif; text-align: center; pointer-events: none; }
   #headPuppetPanel .puppet-hint { position: absolute; left: 0; right: 0; bottom: 0;
     padding: 4px 8px; font: 500 10px/1.2 system-ui, sans-serif; color: #8fa6b2;
     background: #101a22cc; border-radius: 0 0 11px 11px; text-align: center; pointer-events: none; }
@@ -221,9 +228,10 @@
   </svg>
 </div>
 <div id="linkedPoseBadge">linked pose · same playback frame</div>
-<div id="headPuppetPanel" title="Drag to turn or nod the head; the inner ear follows">
-  <div class="puppet-cap">Head &#183; drag to rotate</div>
-  <div class="puppet-hint">drag: turn &#8596; &nbsp; nod &#8597;</div>
+<div id="headPuppetPanel" title="Linked pose key for the same playback frame">
+  <div class="puppet-cap"><span id="puppetCapLabel">Pose key</span><span id="puppetFrameBadge" class="puppet-frame-badge">Frame 0/0</span></div>
+  <div id="puppetPoseCue" class="puppet-pose">same playback frame</div>
+  <div id="puppetHint" class="puppet-hint">same playback frame</div>
 </div>
 <div id="playbackTransport" class="playback-transport" aria-label="Scenario playback controls">
   <button id="provocationStep" type="button">Step</button>
@@ -1031,6 +1039,33 @@ function activePlaybackFrame() {
   const index = Math.max(0, Math.min(playbackState.frameIndex, scenario.frames.length - 1));
   return scenario.frames[index];
 }
+function poseCueText(frame) {
+  return String(frame.pose_cue || "same playback frame").replace(/^pose:\s*/i, "");
+}
+function syncPuppetPoseKeyForPlayback(scenario, frame) {
+  const lastFrameIndex = scenario.frames.length - 1;
+  const frameText = `Frame ${frame.frame_index}/${lastFrameIndex}`;
+  const poseText = poseCueText(frame);
+  document.getElementById("puppetCapLabel").textContent = "Pose key";
+  document.getElementById("puppetFrameBadge").textContent = frameText;
+  document.getElementById("puppetPoseCue").textContent = poseText;
+  document.getElementById("puppetHint").textContent = frame.same_frame_cue || "same playback frame";
+  document.getElementById("headPuppetPanel").title =
+    `${scenario.scenario_card_label}: ${poseText}; ${frameText}; same playback frame`;
+  window.__HEAD_ANCHORED_REALTIME_ROTATION_STATS__.puppetPoseKeyMode = "playback";
+  window.__HEAD_ANCHORED_REALTIME_ROTATION_STATS__.puppetFrameBadge = frameText;
+  window.__HEAD_ANCHORED_REALTIME_ROTATION_STATS__.puppetPoseCue = poseText;
+}
+function syncPuppetPoseKeyForManual() {
+  document.getElementById("puppetCapLabel").textContent = "Manual pose";
+  document.getElementById("puppetFrameBadge").textContent = "custom";
+  document.getElementById("puppetPoseCue").textContent = "custom head pose";
+  document.getElementById("puppetHint").textContent = "not linked playback";
+  document.getElementById("headPuppetPanel").title = "Manual head pose control";
+  window.__HEAD_ANCHORED_REALTIME_ROTATION_STATS__.puppetPoseKeyMode = "manual";
+  window.__HEAD_ANCHORED_REALTIME_ROTATION_STATS__.puppetFrameBadge = "custom";
+  window.__HEAD_ANCHORED_REALTIME_ROTATION_STATS__.puppetPoseCue = "custom head pose";
+}
 function syncPlaybackStateToControls() {
   const scenario = activeProvocationScenario();
   const frame = activePlaybackFrame();
@@ -1065,6 +1100,7 @@ function syncPlaybackStateToControls() {
   document.getElementById("phaseFamily").textContent = scenario.scenario_card_subtitle + " sequence";
   document.getElementById("phaseFrame").textContent = `Frame ${frame.frame_index} / ${scenario.frames.length - 1} · same playback frame`;
   document.getElementById("phaseText").textContent = frame.phase_text;
+  syncPuppetPoseKeyForPlayback(scenario, frame);
   const leftDisclosureText = scenario.visible_disclosures.join(" ");
   document.getElementById("leftMirrorDisclosure").textContent = leftDisclosureText;
   document.getElementById("leftMirrorDisclosureRail").textContent = leftDisclosureText;
@@ -1183,6 +1219,7 @@ function updateParticle(advance = true) {
   syncActiveFocusStats();
   syncMainViewLabels();
   updateHud(preset, stepped);
+  if (playbackState.headPoseSource !== "provocation_playback") syncPuppetPoseKeyForManual();
   window.__HEAD_ANCHORED_REALTIME_ROTATION_STATS__.activePreset = preset.preset_id;
   window.__HEAD_ANCHORED_REALTIME_ROTATION_STATS__.activeCanal = canal;
   window.__HEAD_ANCHORED_REALTIME_ROTATION_STATS__.activeSide = side;
@@ -1398,8 +1435,8 @@ function resetPlaybackClock() { playbackClockMs = null; }
 function puppetRect() {
   const w = window.innerWidth, h = window.innerHeight;
   const mobile = w <= 720;
-  const width = mobile ? 118 : 204;
-  const height = mobile ? 148 : 236;
+  const width = mobile ? 136 : 204;
+  const height = mobile ? 170 : 236;
   const rightInset = mobile ? 12 : 22;
   const left = w - width - rightInset;
   const clearBelowCards = mobile ? 318 : 328;
@@ -1409,6 +1446,17 @@ function puppetRect() {
     : Math.max(clearBelowCards, Math.round(h * 0.5 - height / 2));
   const top = Math.max(clearBelowCards, teachingKeyTop);
   return { left, top, width, height };
+}
+function puppetRenderRect(panelRect) {
+  const mobile = window.innerWidth <= 720;
+  const topInset = 26;
+  const bottomInset = mobile ? 48 : 34;
+  return {
+    left: panelRect.left,
+    top: panelRect.top + topInset,
+    width: panelRect.width,
+    height: Math.max(48, panelRect.height - topInset - bottomInset)
+  };
 }
 function layoutPuppetPanel() {
   const p = document.getElementById("headPuppetPanel");
@@ -1493,12 +1541,13 @@ syncInteractionMode();
   // --- Head puppet inset (right-middle), rendered over the main stage ---
   {
     const pr = puppetRect();
-    const glY = window.innerHeight - (pr.top + pr.height);
+    const vr = puppetRenderRect(pr);
+    const glY = window.innerHeight - (vr.top + vr.height);
     renderer.setScissorTest(true);
-    renderer.setScissor(pr.left, glY, pr.width, pr.height);
-    renderer.setViewport(pr.left, glY, pr.width, pr.height);
+    renderer.setScissor(vr.left, glY, vr.width, vr.height);
+    renderer.setViewport(vr.left, glY, vr.width, vr.height);
     renderer.setClearColor(0x0c141b, 1);
-    puppetCamera.aspect = pr.width / pr.height;
+    puppetCamera.aspect = vr.width / vr.height;
     puppetCamera.updateProjectionMatrix();
     renderer.render(puppetScene, puppetCamera);
     renderer.setScissorTest(false);
