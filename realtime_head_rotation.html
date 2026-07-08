@@ -642,6 +642,7 @@ const playbackState = {
   activeSide: PROVOCATION_PLAYBACK.scenarios[0].side,
   activeCanal: PROVOCATION_PLAYBACK.scenarios[0].canal_id,
   frameIndex: 0,
+  frameTween: 0,
   frameCount: PROVOCATION_PLAYBACK.scenarios[0].frame_count,
   phaseLabel: "",
   headPoseSource: "provocation_playback",
@@ -664,9 +665,20 @@ function interp(points, s) {
   const a = points[leftIndex], b = points[rightIndex];
   return [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1]), a[2] + t * (b[2] - a[2])];
 }
+function lerpValue(a, b, t) {
+  return Number(a) + (Number(b) - Number(a)) * t;
+}
+function slerpQuaternionArray(a, b, t) {
+  if (t <= 0) return normalize4(a);
+  if (t >= 1) return normalize4(b);
+  const qa = new THREE.Quaternion(a[1], a[2], a[3], a[0]);
+  const qb = new THREE.Quaternion(b[1], b[2], b[3], b[0]);
+  qa.slerp(qb, t);
+  return normalize4([qa.w, qa.x, qa.y, qa.z]);
+}
 function selectedQuaternion() {
   if (playbackState.headPoseSource === "provocation_playback") {
-    return normalize4(activePlaybackFrame().head_quaternion);
+    return normalize4(playbackState.sharedQuaternion);
   }
   if (deviceEuler) {
     return quaternionFromHeadSliders(deviceEuler.alpha || 0, deviceEuler.beta || 0, deviceEuler.gamma || 0);
@@ -886,6 +898,10 @@ function hideMainViewLabel(id) {
   const layout = MV_LABEL_LAYOUT[id];
   const chip = document.getElementById(id);
   if (chip) chip.style.display = "none";
+  hideMainViewLeader(id);
+}
+function hideMainViewLeader(id) {
+  const layout = MV_LABEL_LAYOUT[id];
   const line = document.getElementById(layout.line);
   if (line) line.style.display = "none";
   const dot = document.getElementById(layout.dot);
@@ -893,6 +909,22 @@ function hideMainViewLabel(id) {
 }
 function overlapsBox(x, y, w, h, g) {
   return x + w / 2 > g.left && x - w / 2 < g.right && y + h / 2 > g.top && y - h / 2 < g.bottom;
+}
+function pointInRect(x, y, g) {
+  return g && x >= g.left && x <= g.right && y >= g.top && y <= g.bottom;
+}
+function segmentsIntersect(ax, ay, bx, by, cx, cy, dx, dy) {
+  const ccw = (px, py, qx, qy, rx, ry) => (ry - py) * (qx - px) > (qy - py) * (rx - px);
+  return ccw(ax, ay, cx, cy, dx, dy) !== ccw(bx, by, cx, cy, dx, dy) &&
+    ccw(ax, ay, bx, by, cx, cy) !== ccw(ax, ay, bx, by, dx, dy);
+}
+function segmentIntersectsRect(x1, y1, x2, y2, g) {
+  if (!g) return false;
+  if (pointInRect(x1, y1, g) || pointInRect(x2, y2, g)) return true;
+  return segmentsIntersect(x1, y1, x2, y2, g.left, g.top, g.right, g.top) ||
+    segmentsIntersect(x1, y1, x2, y2, g.right, g.top, g.right, g.bottom) ||
+    segmentsIntersect(x1, y1, x2, y2, g.right, g.bottom, g.left, g.bottom) ||
+    segmentsIntersect(x1, y1, x2, y2, g.left, g.bottom, g.left, g.top);
 }
 function protectRectIdsForLabels() {
   return [
@@ -902,6 +934,14 @@ function protectRectIdsForLabels() {
     "playbackTransport",
     "headPuppetPanel"
   ];
+}
+function protectedRectsForLabels() {
+  return protectRectIdsForLabels()
+    .map((id) => rectFromElement(id))
+    .filter((rect) => rect);
+}
+function segmentIntersectsProtectedRect(x1, y1, x2, y2, protectedRects) {
+  return protectedRects.some((rect) => segmentIntersectsRect(x1, y1, x2, y2, rect));
 }
 function nudgeAwayFromRect(x, y, w, h, g) {
   if (!g || !overlapsBox(x, y, w, h, g)) return { x, y };
@@ -927,10 +967,9 @@ function nudgeAwayFromRect(x, y, w, h, g) {
     }))
     .sort((a, b) => a.offscreen - b.offscreen || a.distance - b.distance)[0];
 }
-function clearOfHud(cx, cy, w, h) {
+function clearOfHud(cx, cy, w, h, protectedRects) {
   let x = cx, y = cy;
-  for (const id of protectRectIdsForLabels()) {
-    const g = rectFromElement(id);
+  for (const g of protectedRects) {
     const shifted = nudgeAwayFromRect(x, y, w, h, g);
     x = shifted.x;
     y = shifted.y;
@@ -942,7 +981,7 @@ function clearOfHud(cx, cy, w, h) {
   }
   return { x, y };
 }
-function placeMainViewChip(id, anchor) {
+function placeMainViewChip(id, anchor, protectedRects) {
   const layout = MV_LABEL_LAYOUT[id];
   const chip = document.getElementById(id);
   if (!chip) return 0;
@@ -953,7 +992,7 @@ function placeMainViewChip(id, anchor) {
   chip.style.left = cx + "px";
   chip.style.top = cy + "px";
   const box = chip.getBoundingClientRect();
-  const adj = clearOfHud(cx, cy, box.width, box.height);
+  const adj = clearOfHud(cx, cy, box.width, box.height, protectedRects);
   cx = adj.x;
   cy = adj.y;
   // Keep the chip fully inside the viewport so leader labels never clip off-edge.
@@ -963,6 +1002,18 @@ function placeMainViewChip(id, anchor) {
   cy = Math.max(marginY, Math.min(window.innerHeight - marginY, cy));
   chip.style.left = cx + "px";
   chip.style.top = cy + "px";
+  const finalBox = chip.getBoundingClientRect();
+  const safeRight = (document.documentElement.clientWidth || window.innerWidth) - 8;
+  const safeBottom = (document.documentElement.clientHeight || window.innerHeight) - 8;
+  cx += Math.max(8 - finalBox.left, 0) - Math.max(finalBox.right - safeRight, 0);
+  cy += Math.max(8 - finalBox.top, 0) - Math.max(finalBox.bottom - safeBottom, 0);
+  chip.style.left = cx + "px";
+  chip.style.top = cy + "px";
+  const leaderBlocked = segmentIntersectsProtectedRect(anchor.x, anchor.y, cx, cy, protectedRects);
+  if (leaderBlocked) {
+    hideMainViewLeader(id);
+    return 1;
+  }
   const line = document.getElementById(layout.line);
   if (line) {
     line.style.display = "block";
@@ -991,15 +1042,16 @@ function syncMainViewLabels() {
     canalText.innerHTML = '<span class="k">Canal</span>' + (CANAL_TO_LABEL_TEXT[canal] || "Semicircular");
   }
   let visible = 0;
+  const protectedRects = protectedRectsForLabels();
   // Anchors are in local head_ras coords; the labyrinth (headGroup) is now posed
   // by the head quaternion, so lift each anchor into world space before projecting.
   headGroup.updateWorldMatrix(true, false);
   const m = headGroup.matrixWorld;
-  visible += placeMainViewChip("mvCanal", projectAnchorToScreen(new THREE.Vector3(canalMid[0], canalMid[1], canalMid[2]).applyMatrix4(m)));
-  visible += placeMainViewChip("mvAmpulla", projectAnchorToScreen(new THREE.Vector3(ampulla[0], ampulla[1], ampulla[2]).applyMatrix4(m)));
-  visible += placeMainViewChip("mvCupula", projectAnchorToScreen(new THREE.Vector3(cupula[0], cupula[1], cupula[2]).applyMatrix4(m)));
-  visible += placeMainViewChip("mvOtoconia", projectAnchorToScreen(particle.getWorldPosition(new THREE.Vector3())));
-  window.__HEAD_ANCHORED_REALTIME_ROTATION_STATS__.mainViewLabels = ["posterior_canal", "ampulla", "cupula", "otoconia"];
+  visible += placeMainViewChip("mvCanal", projectAnchorToScreen(new THREE.Vector3(canalMid[0], canalMid[1], canalMid[2]).applyMatrix4(m)), protectedRects);
+  visible += placeMainViewChip("mvAmpulla", projectAnchorToScreen(new THREE.Vector3(ampulla[0], ampulla[1], ampulla[2]).applyMatrix4(m)), protectedRects);
+  visible += placeMainViewChip("mvCupula", projectAnchorToScreen(new THREE.Vector3(cupula[0], cupula[1], cupula[2]).applyMatrix4(m)), protectedRects);
+  visible += placeMainViewChip("mvOtoconia", projectAnchorToScreen(particle.getWorldPosition(new THREE.Vector3())), protectedRects);
+  window.__HEAD_ANCHORED_REALTIME_ROTATION_STATS__.mainViewLabels = [`${canal}_canal`, "ampulla", "cupula", "otoconia"];
   window.__HEAD_ANCHORED_REALTIME_ROTATION_STATS__.mainViewLabelsVisibleCount = visible;
 }
 function manualPreset() {
@@ -1039,7 +1091,47 @@ function activePlaybackFrame() {
   const index = Math.max(0, Math.min(playbackState.frameIndex, scenario.frames.length - 1));
   return scenario.frames[index];
 }
+function activePlaybackFramePair() {
+  const scenario = activeProvocationScenario();
+  const index = Math.max(
+    0,
+    Math.min(Math.floor(Number(playbackState.frameIndex) || 0), scenario.frames.length - 1)
+  );
+  const nextIndex = Math.min(index + 1, scenario.frames.length - 1);
+  return {
+    scenario,
+    frame: scenario.frames[index],
+    nextFrame: scenario.frames[nextIndex],
+    alpha: playbackState.paused ? 0 : Math.max(0, Math.min(1, Number(playbackState.frameTween) || 0))
+  };
+}
+function interpolatedPlaybackRenderFrame() {
+  const { frame, nextFrame, alpha } = activePlaybackFramePair();
+  if (alpha <= 0 || frame === nextFrame) {
+    return {
+      head_quaternion: normalize4(frame.head_quaternion),
+      head_sliders: { ...frame.head_sliders },
+      position_s: frame.position_s,
+      velocity_s: frame.velocity_s
+    };
+  }
+  return {
+    head_quaternion: slerpQuaternionArray(frame.head_quaternion, nextFrame.head_quaternion, alpha),
+    head_sliders: {
+      yawZ: lerpValue(frame.head_sliders.yawZ, nextFrame.head_sliders.yawZ, alpha),
+      pitchX: lerpValue(frame.head_sliders.pitchX, nextFrame.head_sliders.pitchX, alpha),
+      rollY: lerpValue(frame.head_sliders.rollY, nextFrame.head_sliders.rollY, alpha)
+    },
+    position_s: lerpValue(frame.position_s, nextFrame.position_s, alpha),
+    velocity_s: lerpValue(frame.velocity_s, nextFrame.velocity_s, alpha)
+  };
+}
 function poseCueText(frame) {
+  const phaseLabel = String(frame.phase_label || "");
+  if (phaseLabel.includes("head_rolled_right")) return "head-roll right";
+  if (phaseLabel.includes("head_rolled_left")) return "head-roll left";
+  if (phaseLabel === "supine_neutral") return "supine neutral";
+  if (phaseLabel === "seated_reference") return "seated reference";
   return String(frame.pose_cue || "same playback frame").replace(/^pose:\s*/i, "");
 }
 function syncPuppetPoseKeyForPlayback(scenario, frame) {
@@ -1069,25 +1161,26 @@ function syncPuppetPoseKeyForManual() {
 function syncPlaybackStateToControls() {
   const scenario = activeProvocationScenario();
   const frame = activePlaybackFrame();
+  const renderFrame = interpolatedPlaybackRenderFrame();
   playbackState.activeScenarioLabel = scenario.scenario_label;
   playbackState.activeTestFamily = scenario.test_family;
   playbackState.activeSide = scenario.side;
   playbackState.activeCanal = scenario.canal_id;
   playbackState.frameCount = scenario.frames.length;
   playbackState.phaseLabel = frame.phase_label;
-  playbackState.position_s = frame.position_s;
-  playbackState.sharedQuaternion = frame.head_quaternion.map(round6);
-  playbackState.locatorQuaternion = frame.head_quaternion.map(round6);
-  playbackState.mainStepperQuaternion = frame.head_quaternion.map(round6);
+  playbackState.position_s = renderFrame.position_s;
+  playbackState.sharedQuaternion = renderFrame.head_quaternion.map(round6);
+  playbackState.locatorQuaternion = renderFrame.head_quaternion.map(round6);
+  playbackState.mainStepperQuaternion = renderFrame.head_quaternion.map(round6);
   document.getElementById("sideSelect").value = scenario.side;
   document.getElementById("canalSelect").value = scenario.canal_id;
   const scenarioPresetId = presetIdForProvocationScenario(scenario);
   if (presetById.has(scenarioPresetId)) document.getElementById("presetSelect").value = scenarioPresetId;
-  document.getElementById("yawZ").value = frame.head_sliders.yawZ;
-  document.getElementById("pitchX").value = frame.head_sliders.pitchX;
-  document.getElementById("rollY").value = frame.head_sliders.rollY;
+  document.getElementById("yawZ").value = renderFrame.head_sliders.yawZ;
+  document.getElementById("pitchX").value = renderFrame.head_sliders.pitchX;
+  document.getElementById("rollY").value = renderFrame.head_sliders.rollY;
   document.getElementById("liveToggle").checked = false;
-  state = { position_s: frame.position_s, velocity_s: frame.velocity_s };
+  state = { position_s: renderFrame.position_s, velocity_s: renderFrame.velocity_s };
   for (const button of document.querySelectorAll("[data-provocation-id]")) {
     button.setAttribute("aria-pressed", button.dataset.provocationId === scenario.provocation_id ? "true" : "false");
   }
@@ -1109,6 +1202,7 @@ function syncPlaybackStateToControls() {
   window.__HEAD_ANCHORED_REALTIME_ROTATION_STATS__.activeTestFamily = scenario.test_family;
   window.__HEAD_ANCHORED_REALTIME_ROTATION_STATS__.activeScenarioLabel = scenario.scenario_label;
   window.__HEAD_ANCHORED_REALTIME_ROTATION_STATS__.playbackFrameIndex = frame.frame_index;
+  window.__HEAD_ANCHORED_REALTIME_ROTATION_STATS__.playbackFrameTween = round6(playbackState.frameTween);
   window.__HEAD_ANCHORED_REALTIME_ROTATION_STATS__.playbackFrameCount = scenario.frames.length;
   window.__HEAD_ANCHORED_REALTIME_ROTATION_STATS__.playbackPhaseLabel = frame.phase_label;
   window.__HEAD_ANCHORED_REALTIME_ROTATION_STATS__.headPoseSource = playbackState.headPoseSource;
@@ -1124,6 +1218,7 @@ function selectProvocationScenario(provocationId) {
   if (!provocationById.has(provocationId)) return;
   playbackState.activeProvocationId = provocationId;
   playbackState.frameIndex = 0;
+  playbackState.frameTween = 0;
   playbackState.headPoseSource = "provocation_playback";
   playbackState.paused = true;
   syncPlaybackStateToControls();
@@ -1134,12 +1229,14 @@ function stepProvocationFrame() {
   const scenario = activeProvocationScenario();
   playbackState.headPoseSource = "provocation_playback";
   playbackState.frameIndex = Math.min(playbackState.frameIndex + 1, scenario.frames.length - 1);
+  playbackState.frameTween = 0;
   syncPlaybackStateToControls();
   updateParticle(false);
 }
 function resetProvocationPlayback() {
   playbackState.headPoseSource = "provocation_playback";
   playbackState.frameIndex = 0;
+  playbackState.frameTween = 0;
   playbackState.paused = true;
   if (typeof resetPlaybackClock === "function") resetPlaybackClock();
   syncPlaybackStateToControls();
@@ -1375,7 +1472,10 @@ document.getElementById("provocationPlayPause").addEventListener("click", () => 
     // Starting playback: if sitting at the end of a maneuver, replay from the top.
     const scenario = activeProvocationScenario();
     if (playbackState.frameIndex >= scenario.frames.length - 1) playbackState.frameIndex = 0;
+    playbackState.frameTween = 0;
     resetPlaybackClock();
+  } else {
+    playbackState.frameTween = 0;
   }
   syncPlaybackStateToControls();
   updateParticle(false);
@@ -1390,6 +1490,7 @@ document.getElementById("provocationTimeline").addEventListener("input", (event)
   playbackState.paused = true;
   resetPlaybackClock();
   playbackState.frameIndex = Number(event.target.value);
+  playbackState.frameTween = 0;
   syncPlaybackStateToControls();
   updateParticle(false);
 });
@@ -1477,6 +1578,7 @@ function layoutPuppetPanel() {
     try { panel.setPointerCapture(event.pointerId); } catch (_) {}
     // Leave scripted playback; the user now poses the head directly.
     playbackState.paused = true;
+    playbackState.frameTween = 0;
     playbackState.headPoseSource = "manual_head_puppet";
     resetPlaybackClock();
     event.preventDefault();
@@ -1512,21 +1614,26 @@ syncInteractionMode();
     const now = performance.now();
     if (playbackClockMs === null) playbackClockMs = now;
     const msPerFrame = (PLAYBACK_SECONDS_PER_MANEUVER * 1000) / framesTotal / Math.max(0.05, playbackSpeed);
-    if (now - playbackClockMs >= msPerFrame) {
-      const steps = Math.floor((now - playbackClockMs) / msPerFrame);
+    const elapsed = now - playbackClockMs;
+    if (elapsed >= msPerFrame) {
+      const steps = Math.floor(elapsed / msPerFrame);
       playbackClockMs += steps * msPerFrame;
       const next = playbackState.frameIndex + steps;
       if (next >= framesTotal - 1) {
         // Run one maneuver through to the end, then hold + pause (teaching pace).
         playbackState.frameIndex = framesTotal - 1;
+        playbackState.frameTween = 0;
         playbackState.paused = true;
         playbackClockMs = null;
       } else {
         playbackState.frameIndex = next;
       }
-      syncPlaybackStateToControls();
-      updateParticle(false);
     }
+    if (!playbackState.paused) {
+      playbackState.frameTween = Math.max(0, Math.min(0.999, (now - playbackClockMs) / msPerFrame));
+    }
+    syncPlaybackStateToControls();
+    updateParticle(false);
   } else if (document.getElementById("liveToggle").checked) {
     updateParticle();
   }
