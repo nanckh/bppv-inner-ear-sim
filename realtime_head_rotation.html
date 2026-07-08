@@ -120,7 +120,7 @@
       max-width: none; }
     .scenario-heading { gap: 4px 8px; font-size: 11px; line-height: 1.25; }
     .scenario-heading span, #leftMirrorDisclosureRail { flex-basis: 100%; }
-    .scenario-card { min-height: 48px; }
+    .scenario-card { min-height: 48px; background: #172028; }
     .playback-transport { left: 12px; right: 12px; bottom: 12px; transform: none;
       min-width: 0; flex-wrap: wrap; }
     .phase-panel { display: none; }
@@ -886,10 +886,46 @@ function hideMainViewLabel(id) {
 function overlapsBox(x, y, w, h, g) {
   return x + w / 2 > g.left && x - w / 2 < g.right && y + h / 2 > g.top && y - h / 2 < g.bottom;
 }
+function protectRectIdsForLabels() {
+  return [
+    "teachingHud",
+    "legend",
+    "scenarioRail",
+    "playbackTransport",
+    "headPuppetPanel"
+  ];
+}
+function nudgeAwayFromRect(x, y, w, h, g) {
+  if (!g || !overlapsBox(x, y, w, h, g)) return { x, y };
+  const margin = 10;
+  const candidates = [
+    { x, y: g.top - margin - h / 2 },
+    { x, y: g.bottom + margin + h / 2 },
+    { x: g.left - margin - w / 2, y },
+    { x: g.right + margin + w / 2, y }
+  ];
+  const insideScore = (candidate) => {
+    const offLeft = Math.max(0, w / 2 + 8 - candidate.x);
+    const offRight = Math.max(0, candidate.x - (window.innerWidth - w / 2 - 8));
+    const offTop = Math.max(0, h / 2 + 8 - candidate.y);
+    const offBottom = Math.max(0, candidate.y - (window.innerHeight - h / 2 - 8));
+    return offLeft + offRight + offTop + offBottom;
+  };
+  return candidates
+    .map((candidate) => ({
+      ...candidate,
+      distance: Math.abs(candidate.x - x) + Math.abs(candidate.y - y),
+      offscreen: insideScore(candidate)
+    }))
+    .sort((a, b) => a.offscreen - b.offscreen || a.distance - b.distance)[0];
+}
 function clearOfHud(cx, cy, w, h) {
   let x = cx, y = cy;
-  for (const g of [rectFromElement("teachingHud"), rectFromElement("legend")]) {
-    if (g && overlapsBox(x, y, w, h, g)) x = g.right + 10 + w / 2;
+  for (const id of protectRectIdsForLabels()) {
+    const g = rectFromElement(id);
+    const shifted = nudgeAwayFromRect(x, y, w, h, g);
+    x = shifted.x;
+    y = shifted.y;
   }
   const panelEl = document.querySelector(".panel");
   if (panelEl) {
@@ -1358,16 +1394,20 @@ let playbackSpeed = 1.0;
 let playbackClockMs = null;
 function resetPlaybackClock() { playbackClockMs = null; }
 
-// Right-middle inset rectangle for the head puppet (CSS px, top-left origin).
+// Right-side inset rectangle for the head puppet (CSS px, top-left origin).
 function puppetRect() {
   const w = window.innerWidth, h = window.innerHeight;
   const mobile = w <= 720;
-  const width = mobile ? 144 : 204;
-  const height = mobile ? 172 : 236;
-  const left = w - width - (mobile ? 10 : 22);
-  // Right-middle, but kept below the scenario card rail so it never overlaps.
-  const clearBelowCards = mobile ? 300 : 328;
-  const top = Math.max(clearBelowCards, Math.round(h * 0.5 - height / 2));
+  const width = mobile ? 118 : 204;
+  const height = mobile ? 148 : 236;
+  const rightInset = mobile ? 12 : 22;
+  const left = w - width - rightInset;
+  const clearBelowCards = mobile ? 318 : 328;
+  const clearAboveTransport = mobile ? 132 : 0;
+  const teachingKeyTop = mobile
+    ? Math.min(h - height - clearAboveTransport, Math.max(clearBelowCards, h - height - 190))
+    : Math.max(clearBelowCards, Math.round(h * 0.5 - height / 2));
+  const top = Math.max(clearBelowCards, teachingKeyTop);
   return { left, top, width, height };
 }
 function layoutPuppetPanel() {
