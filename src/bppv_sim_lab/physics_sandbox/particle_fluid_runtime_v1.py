@@ -14,7 +14,7 @@ calibrated behind separate source-specific review.
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Final
+from typing import Callable, Final
 
 from bppv_sim_lab.physics_sandbox.representative_bppv_scenario_design_catalog import (
     RUNTIME_REPORT_SURFACE_FIELD as REPRESENTATIVE_SCENARIO_CATALOG_FIELD,
@@ -29,6 +29,9 @@ from bppv_sim_lab.physics_sandbox.textbook_source_map import (
     build_textbook_foundation_source_map,
     validate_textbook_foundation_source_map,
 )
+
+
+RuntimeConfigValue = float | int | str | bool | None
 
 
 PAPER_8_RUNTIME_REPORT_SURFACE_FIELD: Final[str] = (
@@ -135,6 +138,15 @@ MULTIPLE_CANAL_EPISODE_PARTICLE_FLUID_RUNTIME_V1_STATUS: Final[str] = (
 )
 SYNTHETIC_SCALED_LITERAL_PROVENANCE: Final[str] = (
     "synthetic_scaled_non_source_nonclinical"
+)
+SYNTHETIC_GRAVITY_PROJECTION_POLICY: Final[str] = "synthetic_canal_frame_projection"
+HEAD_COUPLED_RUNTIME_PROJECTION_POLICY: Final[str] = (
+    "head_coupled_forward_projection_opt_in_runtime"
+)
+HEAD_COUPLED_RUNTIME_PROJECTION_STATUS: Final[str] = "experimental_unvalidated"
+GRAVITY_PROJECTION_POLICIES: Final[tuple[str, ...]] = (
+    SYNTHETIC_GRAVITY_PROJECTION_POLICY,
+    HEAD_COUPLED_RUNTIME_PROJECTION_POLICY,
 )
 
 MANDATORY_COMPONENTS: Final[tuple[str, ...]] = (
@@ -760,6 +772,7 @@ class OtoconiumParticle:
     position_norm: float
     velocity_norm_per_step: float = 0.0
     region: str = "ampulla"
+    particle_radius_m: float | None = None
 
     def validate(self) -> "OtoconiumParticle":
         if self.particle_id < 0:
@@ -770,16 +783,21 @@ class OtoconiumParticle:
         _validate_bounded("velocity_norm_per_step", self.velocity_norm_per_step, -1.0, 1.0)
         if self.region not in KNOWN_CANAL_REGIONS:
             raise ValueError("particle region must be a known canal region")
+        if self.particle_radius_m is not None and self.particle_radius_m <= 0.0:
+            raise ValueError("particle_radius_m must be > 0 when provided")
         return self
 
     def as_dict(self) -> dict[str, float | int | str]:
-        return {
+        payload: dict[str, float | int | str] = {
             "particle_id": self.particle_id,
             "size_class": self.size_class,
             "position_norm": self.position_norm,
             "velocity_norm_per_step": self.velocity_norm_per_step,
             "region": self.region,
         }
+        if self.particle_radius_m is not None:
+            payload["particle_radius_m"] = self.particle_radius_m
+        return payload
 
 
 @dataclass(frozen=True)
@@ -924,13 +942,13 @@ class GravityProjection:
 
     along_canal_component: float
     exit_gate_component: float
-    projection_policy: str = "synthetic_canal_frame_projection"
+    projection_policy: str = SYNTHETIC_GRAVITY_PROJECTION_POLICY
 
     def validate(self) -> "GravityProjection":
         _validate_bounded("along_canal_component", self.along_canal_component, -1.0, 1.0)
         _validate_bounded("exit_gate_component", self.exit_gate_component, -1.0, 1.0)
-        if self.projection_policy != "synthetic_canal_frame_projection":
-            raise ValueError("gravity projection policy must remain synthetic")
+        if self.projection_policy not in GRAVITY_PROJECTION_POLICIES:
+            raise ValueError("gravity projection policy is unsupported")
         return self
 
     def as_dict(self) -> dict[str, float | str]:
@@ -939,6 +957,24 @@ class GravityProjection:
             "exit_gate_component": self.exit_gate_component,
             "projection_policy": self.projection_policy,
         }
+
+
+GravityProjector = Callable[[HeadPoseStep, str], GravityProjection]
+
+# A canal is a curved tube, so the along-canal component of gravity is a
+# function of where in the tube the debris sits, not one number per pose. With
+# a single axis per canal the drive never changes sign along the lumen and the
+# debris can only ever run to an end and pin against it -- there is no lowest
+# point for it to settle at. A position-aware projector is handed the
+# particle's normalized position so it can project gravity onto the local
+# tangent instead.
+#
+# Optional and off by default: when it is None every caller keeps the
+# single-axis behaviour byte for byte.
+PositionAwareGravityProjector = Callable[
+    [HeadPoseStep, str, float],
+    GravityProjection,
+]
 
 
 @dataclass(frozen=True)
@@ -1128,7 +1164,20 @@ class ParticleFluidStepRecord:
 
 @dataclass(frozen=True)
 class ParticleFluidRuntimeV1Config:
-    """Configuration for the scaled nonclinical particle-fluid runtime."""
+    """Configuration for the scaled nonclinical particle-fluid runtime.
+
+    Physics-grounded size-scaling (opt-in, OFF by default) lets the
+    dimensionless ``size_scale`` multiplier be derived from a real
+    low-Reynolds settling RATIO ``(a / a_ref) ** 2`` instead of the synthetic
+    size-class lookup. When ``physics_grounded_size_scale`` is False (the
+    default) behavior is byte-identical to the legacy runtime. The
+    ``physics_*`` fields below are SCENARIO / REFERENCE inputs, NOT
+    source-calibrated values: ``physics_reference_radius_m`` is a
+    reference-not-source-calibrated normalizer and ``physics_confinement_b_m``
+    is an optional labelled scenario canal-lumen radius. Note that in the
+    unbounded Stokes ratio the dynamic viscosity µ CANCELS, so no viscosity
+    value is ever selected for this mode.
+    """
 
     contract_id: str = "particle_fluid_runtime_v1_contract"
     canal_id: str = "posterior"
@@ -1151,12 +1200,31 @@ class ParticleFluidRuntimeV1Config:
     dependency_profile: str = "stdlib_only"
     patient_data_policy: str = "no_patient_data_access"
     clinical_output_policy: str = "nonclinical_proxy_only"
+    physics_grounded_size_scale: bool = False
+    physics_reference_radius_m: float = 7.5e-6
+    physics_confinement_b_m: float | None = None
+    physics_particle_radius_m: float | None = None
 
     def validate(self) -> "ParticleFluidRuntimeV1Config":
         validate_particle_fluid_runtime_v1_config(self)
         return self
 
-    def as_redacted_dict(self) -> dict[str, float | int | str]:
+    @property
+    def physics_size_scale_applied(self) -> bool:
+        return (
+            self.physics_grounded_size_scale
+            and self.physics_particle_radius_m is not None
+        )
+
+    @property
+    def effective_size_scale_mode(self) -> str:
+        if not self.physics_grounded_size_scale:
+            return "synthetic_size_class_default"
+        if self.physics_particle_radius_m is None:
+            return "synthetic_size_class_fallback_missing_physics_particle_radius_m"
+        return "physics_grounded_size_scale_scenario_not_source_calibrated"
+
+    def as_redacted_dict(self) -> dict[str, RuntimeConfigValue]:
         return {
             "contract_id": self.contract_id,
             "canal_id": self.canal_id,
@@ -1179,6 +1247,14 @@ class ParticleFluidRuntimeV1Config:
             "dependency_profile": self.dependency_profile,
             "patient_data_policy": self.patient_data_policy,
             "clinical_output_policy": self.clinical_output_policy,
+            # Opt-in physics-grounded size-scaling provenance (OFF by default).
+            # These are SCENARIO / REFERENCE inputs, not source-calibrated values.
+            "physics_grounded_size_scale": self.physics_grounded_size_scale,
+            "physics_reference_radius_m": self.physics_reference_radius_m,
+            "physics_confinement_b_m": self.physics_confinement_b_m,
+            "physics_particle_radius_m": self.physics_particle_radius_m,
+            "physics_size_scale_applied": self.physics_size_scale_applied,
+            "effective_size_scale_mode": self.effective_size_scale_mode,
         }
 
 
@@ -1187,7 +1263,7 @@ class ParticleFluidRuntimeV1Report:
     """Fail-closed in-memory report for particle-fluid educational runtime v1."""
 
     status: str
-    config: dict[str, float | int | str]
+    config: dict[str, RuntimeConfigValue]
     mandatory_component_status: dict[str, bool]
     source_weighted_modeling_summary: dict[str, object]
     paper_8_cupulolithiasis_nonruntime_design_surface: dict[str, object]
@@ -1285,6 +1361,8 @@ def build_particle_fluid_runtime_v1_report(
     geometry: CanalGeometry | None = None,
     timeline: tuple[HeadPoseStep, ...] | None = None,
     initial_state: ParticleFluidState | None = None,
+    head_coupled_projection_projector: GravityProjector | None = None,
+    head_coupled_position_projector: PositionAwareGravityProjector | None = None,
 ) -> ParticleFluidRuntimeV1Report:
     """Run the deterministic particle-fluid runtime and return an in-memory report."""
 
@@ -1309,14 +1387,27 @@ def build_particle_fluid_runtime_v1_report(
         active_geometry,
         active_timeline,
         active_state,
+        head_coupled_projection_projector=head_coupled_projection_projector,
+        head_coupled_position_projector=head_coupled_position_projector,
     )
     validation_errors = validate_particle_fluid_runtime_v1_report(step_records)
     if validation_errors:
         raise ValueError("; ".join(validation_errors))
     final_summary = summarize_particles(final_state.particles, active_geometry)
+    runtime_config = active_config.as_redacted_dict()
+    if head_coupled_projection_projector is not None:
+        runtime_config = dict(runtime_config)
+        runtime_config["head_coupled_projection_enabled"] = True
+        runtime_config["gravity_projection_policy"] = (
+            HEAD_COUPLED_RUNTIME_PROJECTION_POLICY
+        )
+        runtime_config["head_coupled_projection_status"] = (
+            HEAD_COUPLED_RUNTIME_PROJECTION_STATUS
+        )
+        runtime_config["default_gravity_projection_replaced"] = True
     return ParticleFluidRuntimeV1Report(
         status=PARTICLE_FLUID_RUNTIME_V1_STATUS,
-        config=active_config.as_redacted_dict(),
+        config=runtime_config,
         mandatory_component_status={component: True for component in MANDATORY_COMPONENTS},
         source_weighted_modeling_summary=source_weighted_summary,
         paper_8_cupulolithiasis_nonruntime_design_surface=paper_8_design_surface,
@@ -2159,6 +2250,16 @@ def build_initial_particle_ensemble(
 
     config.validate()
     geometry.validate()
+    # When the opt-in physics-grounded mode is on AND a scenario particle radius is
+    # supplied, tag every particle with that radius so ``_step_particle`` derives the
+    # dimensionless size_scale from the real (a/a_ref)**2 settling ratio. When OFF
+    # (default) or when no radius is supplied, radius stays None and the synthetic
+    # size-class lookup is used — byte-identical to the legacy ensemble.
+    physics_radius = (
+        config.physics_particle_radius_m
+        if config.physics_grounded_size_scale
+        else None
+    )
     particles: list[OtoconiumParticle] = []
     size_cycle = PARTICLE_SIZE_CLASSES
     for particle_id in range(config.particle_count):
@@ -2174,6 +2275,7 @@ def build_initial_particle_ensemble(
                 position_norm=round(position, ROUNDING_PLACES),
                 velocity_norm_per_step=0.0,
                 region=region,
+                particle_radius_m=physics_radius,
             ).validate()
         )
     return tuple(particles)
@@ -2184,6 +2286,8 @@ def step_particle_fluid_state(
     head_pose: HeadPoseStep,
     geometry: CanalGeometry,
     config: ParticleFluidRuntimeV1Config | None = None,
+    head_coupled_projection_projector: GravityProjector | None = None,
+    head_coupled_position_projector: PositionAwareGravityProjector | None = None,
 ) -> tuple[ParticleFluidState, GravityProjection]:
     """Advance the particle, fluid, cupula, and nystagmus proxy state one step."""
 
@@ -2191,7 +2295,22 @@ def step_particle_fluid_state(
     active_geometry = geometry.validate()
     active_pose = head_pose.validate()
     active_state = state.validate(active_config)
-    gravity_projection = project_gravity_to_canal(active_pose).validate()
+    if head_coupled_position_projector is not None:
+        # Each particle is driven by gravity at its own position; the reported
+        # projection is the one at the ensemble's current mean position, which
+        # is the position position_s is reported at.
+        gravity_projection = head_coupled_position_projector(
+            active_pose,
+            active_geometry.canal_id,
+            _mean(particle.position_norm for particle in active_state.particles),
+        ).validate()
+    elif head_coupled_projection_projector is None:
+        gravity_projection = project_gravity_to_canal(active_pose).validate()
+    else:
+        gravity_projection = head_coupled_projection_projector(
+            active_pose,
+            active_geometry.canal_id,
+        ).validate()
     next_particles = tuple(
         _step_particle(
             particle,
@@ -2199,6 +2318,8 @@ def step_particle_fluid_state(
             gravity_projection,
             active_geometry,
             active_config,
+            head_pose=active_pose,
+            position_projector=head_coupled_position_projector,
         )
         for particle in active_state.particles
     )
@@ -2364,6 +2485,21 @@ def validate_particle_fluid_runtime_v1_config(config: ParticleFluidRuntimeV1Conf
     for field_name, expected in expected_values.items():
         if getattr(config, field_name) != expected:
             raise ValueError(f"{field_name} must stay {expected}")
+    # Opt-in physics-grounded size-scaling inputs (scenario/reference, not
+    # source-calibrated). Reference radius is always a positive normalizer; the
+    # optional particle radius and confinement b are positive when supplied.
+    if config.physics_reference_radius_m <= 0.0:
+        raise ValueError("physics_reference_radius_m must be > 0")
+    if (
+        config.physics_particle_radius_m is not None
+        and config.physics_particle_radius_m <= 0.0
+    ):
+        raise ValueError("physics_particle_radius_m must be > 0 when provided")
+    if (
+        config.physics_confinement_b_m is not None
+        and config.physics_confinement_b_m <= 0.0
+    ):
+        raise ValueError("physics_confinement_b_m must be > 0 when provided")
     joined_values = " ".join(str(value) for value in config.as_redacted_dict().values()).lower()
     blocked_terms = tuple(term for term in BLOCKED_PATIENT_OR_CLINICAL_TERMS if term in joined_values)
     if blocked_terms:
@@ -2395,6 +2531,9 @@ def _build_step_records(
     geometry: CanalGeometry,
     timeline: tuple[HeadPoseStep, ...],
     initial_state: ParticleFluidState,
+    *,
+    head_coupled_projection_projector: GravityProjector | None = None,
+    head_coupled_position_projector: PositionAwareGravityProjector | None = None,
 ) -> tuple[tuple[ParticleFluidStepRecord, ...], ParticleFluidState]:
     records: list[ParticleFluidStepRecord] = []
     current_state = initial_state
@@ -2405,6 +2544,8 @@ def _build_step_records(
             head_pose,
             geometry,
             config,
+            head_coupled_projection_projector=head_coupled_projection_projector,
+            head_coupled_position_projector=head_coupled_position_projector,
         )
         after_summary = summarize_particles(next_state.particles, geometry)
         visualization_frame = build_visualization_frame(
@@ -2460,8 +2601,20 @@ def _step_particle(
     gravity_projection: GravityProjection,
     geometry: CanalGeometry,
     config: ParticleFluidRuntimeV1Config,
+    *,
+    head_pose: HeadPoseStep | None = None,
+    position_projector: PositionAwareGravityProjector | None = None,
 ) -> OtoconiumParticle:
-    size_scale = _size_scale(particle.size_class)
+    if position_projector is not None and head_pose is not None:
+        gravity_projection = position_projector(
+            head_pose,
+            geometry.canal_id,
+            particle.position_norm,
+        ).validate()
+    if config.physics_grounded_size_scale and particle.particle_radius_m is not None:
+        size_scale = _physics_grounded_size_scale(particle.particle_radius_m, config)
+    else:
+        size_scale = _size_scale(particle.size_class)
     wall_drag = _wall_drag_for_position(particle.position_norm) * config.wall_drag_gain
     exit_gate_bias = (
         max(gravity_projection.exit_gate_component, 0.0) * 0.22
@@ -2488,6 +2641,7 @@ def _step_particle(
         position_norm=round(position, ROUNDING_PLACES),
         velocity_norm_per_step=round(velocity, ROUNDING_PLACES),
         region=region,
+        particle_radius_m=particle.particle_radius_m,
     ).validate()
 
 
@@ -2499,6 +2653,66 @@ def _size_scale(size_class: str) -> float:
     if size_class == "large":
         return 1.28
     raise ValueError("unknown synthetic particle size class")
+
+
+def _physics_grounded_size_scale(
+    particle_radius_m: float,
+    config: ParticleFluidRuntimeV1Config,
+) -> float:
+    """Derive the dimensionless ``size_scale`` from a low-Reynolds settling ratio.
+
+    The unbounded Stokes settling speed scales as ``v(a) ~ a ** 2`` (with µ),
+    so the RATIO relative to the reference radius is purely geometric:
+    ``v(a) / v(a_ref) = (a / a_ref) ** 2`` and the dynamic viscosity µ CANCELS
+    — no viscosity value is selected. When a labelled scenario canal-lumen
+    radius ``b`` is supplied, an optional Faxén confinement correction folds in:
+    the larger particle is slowed more relative to reference, reducing its
+    relative drive.
+    """
+
+    a = particle_radius_m
+    a_ref = config.physics_reference_radius_m
+    unbounded = (a / a_ref) ** 2  # µ cancels in this ratio
+    if config.physics_confinement_b_m is None:
+        return unbounded
+    b = config.physics_confinement_b_m
+    lam = a / b
+    lam_ref = a_ref / b
+    if lam > 0.6 or lam_ref > 0.6:
+        raise ValueError(
+            "physics confinement lambda > 0.6 (closely-fitting jam regime); "
+            "Faxen extrapolation refused — keep particle radius / scenario b in "
+            "the validated band or omit confinement"
+        )
+    # Standard Faxen / Haberman-Sayre 1958 / Bohlin 1960 axial drag-enhancement
+    # correction-law form (a textbook correction law, NOT a source-calibrated
+    # otoconia equation). Inlined to keep this educational runtime genuinely
+    # stdlib-only / self-contained (no physics_sandbox <-> episodes coupling).
+    K = _faxen_axis_drag_enhancement_factor(lam)
+    K_ref = _faxen_axis_drag_enhancement_factor(lam_ref)
+    return unbounded / (K / K_ref)  # confinement slows the larger particle
+
+
+def _faxen_axis_drag_enhancement_factor(lambda_ratio: float) -> float:
+    """Standard axial drag-enhancement factor K(lambda) >= 1 (dimensionless).
+
+    ``K(lambda) = 1 / (1 - 2.10444*lambda + 2.08877*lambda**3
+                       - 0.94813*lambda**5 - 1.372*lambda**6)``
+
+    The truncated Faxen / Haberman-Sayre series; valid on the small-lambda band
+    ``0 <= lambda <= 0.6`` (callers must guard before invoking). This is a
+    standard correction-law form, NOT a source-calibrated otoconia equation.
+    """
+
+    lam = lambda_ratio
+    denom = (
+        1.0
+        - 2.10444 * lam
+        + 2.08877 * lam ** 3
+        - 0.94813 * lam ** 5
+        - 1.372 * lam ** 6
+    )
+    return 1.0 / denom
 
 
 def _wall_drag_for_position(position_norm: float) -> float:

@@ -411,7 +411,12 @@ def _parse_ascii_stl_vertices_strided(
 def _jacobi_eigen_3x3(
     matrix: list[list[float]],
 ) -> tuple[list[float], list[list[float]]]:
-    """Eigenvalues + eigenvectors (as columns) of a symmetric 3x3 via Jacobi."""
+    """Eigenvalues + eigenvectors of a symmetric 3x3 via Jacobi.
+
+    The returned eigvecs are ROWS: eigvecs[k] is the eigenvector for eigvals[k].
+    Reading them as columns transposes the basis, which leaves the eigenvalues
+    and the orthonormality intact and is therefore invisible to both.
+    """
 
     a = [row[:] for row in matrix]
     v = [[1.0 if i == j else 0.0 for j in range(3)] for i in range(3)]
@@ -462,7 +467,7 @@ def _principal_axes(
     vals, vecs = _jacobi_eigen_3x3(cov)
     order = sorted(range(3), key=lambda k: vals[k])
     sorted_vals = [vals[k] for k in order]
-    sorted_vecs = [[vecs[r][k] for r in range(3)] for k in order]
+    sorted_vecs = [list(vecs[k]) for k in order]
     return centroid, sorted_vals, sorted_vecs
 
 
@@ -645,9 +650,23 @@ def _normalize_point(point: Vec3, center: Sequence[float], scale: float) -> list
     ]
 
 
-@lru_cache(maxsize=4)
-def build_full_labyrinth_scanref_geometry(coarsen: float = 1.0) -> dict[str, Any]:
-    """Decode, normalize, and admit the single-source full labyrinth.
+def _build_full_labyrinth_scanref_geometry_unchecked(
+    coarsen: float = 1.0,
+) -> dict[str, Any]:
+    """UNCHECKED. Decode, normalize, and admit -- WITHOUT the s=0-is-ampulla
+    contract. Deliberately uncached, and deliberately private.
+
+    The only legitimate callers are ``build_full_labyrinth_scanref_geometry``,
+    which adds the contract, and the two mutation tests that must hold an
+    INVERTED packet in their hands to prove the contract has teeth (one
+    enumerates the per-duct failures and feeds them to the validator; the other
+    scores Hashimoto Table 2 against prefix-PCA geometry to document an honest
+    negative). Neither can settle for merely observing a refusal.
+
+    Production code must never call this. It is the bypass that
+    ``build_full_labyrinth_scanref_geometry`` exists to close, and a test pins
+    that no module under ``src/`` names it but this one -- without that test the
+    seam would just be a quieter version of the hole being closed.
 
     Admission flags are COMPUTED from the decoded geometry, not hardcoded:
     ``full_labyrinth_admission_passed`` is True iff every required anatomical
@@ -775,6 +794,188 @@ def build_full_labyrinth_scanref_geometry(coarsen: float = 1.0) -> dict[str, Any
     }
 
 
+@lru_cache(maxsize=4)
+def build_full_labyrinth_scanref_geometry(coarsen: float = 1.0) -> dict[str, Any]:
+    """The only supported way to obtain David geometry. Refuses to hand out a
+    packet whose s=0 is not the ampulla.
+
+    Commit 249c37e8 put the contract into
+    ``validate_full_labyrinth_scanref_geometry`` and
+    ``write_full_labyrinth_scanref_viewer``. Measured afterwards: five production
+    call sites -- ``multi_source_overlay_assessment_v1`` at four, and
+    ``bppv_simulator_anatomy_viewer_v1`` at one -- took their geometry straight
+    from the builder and met neither. A gate a caller can miss by not knowing it
+    exists is not a gate, so it moved HERE, where the geometry is made. There is
+    no supported way to obtain a packet and skip it.
+
+    Raises ValueError, rather than returning a packet with a failed flag, for the
+    reason the placement chain gives at ``_checked_full_labyrinth_geometry``: the
+    measured lesson of this defect is that consumers do not read flags. The
+    message keeps the substring ``s=0-is-the-ampulla contract``, which the
+    placement suite matches on.
+
+    ``lru_cache`` stays on the PUBLIC entry point, not the private one. Measured:
+    lru_cache does not cache exceptions (a rejected build leaves currsize=0), so
+    a refusal cannot poison the cache; the private stays uncached, so this repo
+    still has exactly TWO stacked caches rather than three -- and the second one,
+    ``_default_static_packet``, has already voided four measurements on its own
+    (see the note there). ``.cache_clear()`` also stays on this name, so no
+    existing call site churns.
+    """
+
+    packet = _build_full_labyrinth_scanref_geometry_unchecked(coarsen)
+    failures = _s0_is_ampulla_failures(packet, _MIN_ORIENTATION_MARGIN)
+    if failures:
+        raise ValueError(
+            "centerline_orientation: the David geometry violates the "
+            "s=0-is-the-ampulla contract, so every ampullofugal/ampullopetal "
+            "claim read off it would be inverted while still reporting the old "
+            "direction: " + "; ".join(failures)
+        )
+    return packet
+
+
+# --------------------------------------------------------------------------- #
+# Centerline orientation contract: s=0 is the AMPULLA end                     #
+#                                                                             #
+# Every ampullofugal/ampullopetal claim downstream of this packet reads its    #
+# direction off the centerline's own s-labelling, so a reversed centerline     #
+# reverses the verdict AND the report of the verdict at once: the packet goes  #
+# on saying "ampullofugal" while the debris now runs the other way. Reversing  #
+# the posterior centerline alone makes the right Dix-Hallpike ampullopetal --  #
+# the exact clinical inversion this chain exists to cure -- and no eigen-      #
+# relation, orthonormality check or folded plane angle can see it: negating a  #
+# PCA eigenvector is mathematically free (A(-v) = lambda(-v)) and reverses all #
+# three centerlines while leaving every one of those quantities bit-identical. #
+#                                                                             #
+# So the check must be anchored OUTSIDE the centerline's own frame. It is.     #
+# The witnesses are decoded from STL files DISJOINT from the duct's own file:  #
+# the posterior duct reads only ls_Hsapiens_Sp.stl, posterior_ampulla only     #
+# ls_Hsapiens_Ap.stl, the cupula its own four Post_Cup_*.stl, the crus         #
+# CCa/CCp.stl -- and _duct_centerline is handed nothing but its own duct's     #
+# point cloud, so it structurally cannot read a label. The only coupling is    #
+# _global_normalization, which applies one shared center, one uniform scale    #
+# and one mirror to every structure alike; a RATIO of two distances measured   #
+# in that frame is exactly invariant to all three. The comparison is therefore #
+# frame-valid without being circular.                                          #
+# --------------------------------------------------------------------------- #
+
+# Baseline margins, measured at every coarsen the consumers use (1.0 / 2.5 /
+# 3.0): 5.37-6.26x (ampulla), 5.49-5.64x (cupula), 3.45-5.46x (crus); the worst
+# case over all three coarsens is 3.452x. A reversal scores 0.182x. Gate at
+# 2.0x: far enough above 1.0 that a near-miss cannot pass by ordering alone,
+# far enough below 3.45x to leave real headroom for specimen variation.
+_MIN_ORIENTATION_MARGIN: Final[float] = 2.0
+
+# duct -> (ampulla marker, cupula marker). The cupula physically sits IN the
+# ampulla, so it is a second, independently segmented witness to the same end.
+_DUCT_END_MARKERS: Final[tuple[tuple[str, str, str], ...]] = (
+    ("posterior_semicircular_duct", "posterior_ampulla", "posterior_cupula"),
+    ("lateral_semicircular_duct", "lateral_ampulla", "lateral_cupula"),
+    ("anterior_semicircular_duct", "anterior_ampulla", "anterior_cupula"),
+)
+
+_CRUS_MARKER: Final[str] = "common_crus"
+
+
+def _structure_centroid(record: dict[str, Any]) -> tuple[float, float, float]:
+    if record["render"] == "tube":
+        pts = record["centerline"]
+        n = len(pts)
+        return tuple(sum(p[i] for p in pts) / n for i in range(3))
+    pos = record["positions"]
+    n = len(pos) // 3
+    return tuple(sum(pos[i::3]) / n for i in range(3))
+
+
+def _s0_is_ampulla_failures(
+    packet: dict[str, Any], min_margin: float = _MIN_ORIENTATION_MARGIN
+) -> list[str]:
+    """Report every way the centerlines fail to run ampulla (s=0) -> crus (s=-1).
+
+    Returns a list of human-readable failures; empty means the contract holds.
+    Shared by ``validate_full_labyrinth_scanref_geometry``, the contract test and
+    its mutation guard, so that the mutation test proves THIS predicate has
+    teeth, not a weaker restatement of it.
+
+    Fails CLOSED: if a witness mesh or a centerline is missing or unusable, the
+    contract is unverifiable, and unverifiable is reported as a failure rather
+    than passed over. A check that silently no-ops when the labels are absent is
+    a false green, and this repo has shipped several of those.
+    """
+
+    by_key = {
+        s.get("key"): s for s in packet.get("structures", []) if isinstance(s, dict)
+    }
+    failures: list[str] = []
+
+    def centroid_of(key: str) -> tuple[float, float, float] | None:
+        record = by_key.get(key)
+        if record is None:
+            return None
+        try:
+            if record["render"] == "tube":
+                if len(record["centerline"]) < 1:
+                    return None
+            elif len(record["positions"]) < 3:
+                return None
+            return _structure_centroid(record)
+        except (KeyError, TypeError, IndexError, ZeroDivisionError):
+            return None
+
+    crus = centroid_of(_CRUS_MARKER)
+    if crus is None:
+        failures.append(
+            f"{_CRUS_MARKER}: missing or unusable; the s=0-is-ampulla contract "
+            "cannot be verified against the crus end (failing closed)"
+        )
+
+    for duct_key, ampulla_key, cupula_key in _DUCT_END_MARKERS:
+        duct = by_key.get(duct_key)
+        centerline = duct.get("centerline") if isinstance(duct, dict) else None
+        if not isinstance(centerline, list) or len(centerline) < 2:
+            failures.append(
+                f"{duct_key}: missing or unusable centerline; the "
+                "s=0-is-ampulla contract cannot be verified (failing closed)"
+            )
+            continue
+        head, tail = centerline[0], centerline[-1]
+
+        # s=0 must be nearer the ampulla end than s=-1 is, by a real margin.
+        for marker_key in (ampulla_key, cupula_key):
+            marker = centroid_of(marker_key)
+            if marker is None:
+                failures.append(
+                    f"{duct_key}: witness {marker_key} is missing or unusable; "
+                    "the s=0-is-ampulla contract cannot be verified against it "
+                    "(failing closed)"
+                )
+                continue
+            d_head, d_tail = dist(head, marker), dist(tail, marker)
+            if d_head <= 0.0 or d_tail < d_head * min_margin:
+                failures.append(
+                    f"{duct_key}: centerline[0] is not decisively nearer "
+                    f"{marker_key} than centerline[-1] is "
+                    f"(d0={d_head:.4f}, d1={d_tail:.4f}, "
+                    f"margin={d_tail / d_head if d_head else float('inf'):.3f}x "
+                    f"< {min_margin}x)"
+                )
+
+        # ...and the far end must be the crus end, by the same standard.
+        if crus is None:
+            continue
+        d_head_crus, d_tail_crus = dist(head, crus), dist(tail, crus)
+        if d_tail_crus <= 0.0 or d_head_crus < d_tail_crus * min_margin:
+            failures.append(
+                f"{duct_key}: centerline[-1] is not decisively nearer common_crus "
+                f"than centerline[0] is (d0={d_head_crus:.4f}, d1={d_tail_crus:.4f}, "
+                f"margin={d_head_crus / d_tail_crus if d_tail_crus else float('inf'):.3f}x "
+                f"< {min_margin}x)"
+            )
+
+    return failures
+
+
 def validate_full_labyrinth_scanref_geometry(packet: dict[str, Any]) -> list[str]:
     """Return validation errors. Admission must be a COMPUTED, real True."""
 
@@ -843,6 +1044,14 @@ def validate_full_labyrinth_scanref_geometry(packet: dict[str, Any]) -> list[str
         errors.append("full_labyrinth_admission_passed: expected true")
     if packet.get("guardrails") != EXPECTED_GUARDRAILS:
         errors.append("guardrails: unexpected")
+
+    # The orientation contract. Everything above this line stays true under a
+    # reversed centerline -- the packet would validate, render, and ship while
+    # driving the right Dix-Hallpike ampullopetally. Refuse to build inverted.
+    errors.extend(
+        f"centerline_orientation: {failure}"
+        for failure in _s0_is_ampulla_failures(packet, _MIN_ORIENTATION_MARGIN)
+    )
     return errors
 
 

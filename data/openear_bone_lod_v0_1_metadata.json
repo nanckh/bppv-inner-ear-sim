@@ -1,0 +1,65 @@
+{
+  "artifact_id": "openear_bone_lod_v0_1_2026_07_02",
+  "record_kind": "public_safe_metadata_only",
+  "attribution": {
+    "authors": [
+      "Daniel Manuel Sieber",
+      "Peter Erfurt",
+      "Samuel John",
+      "Gabriel Ribeiro dos Santos",
+      "Daniel Schurzig",
+      "Mads Sølvsten Sørensen",
+      "Thomas Lenarz"
+    ],
+    "title": "The OpenEar library of 3D models of the human temporal bone based on computed tomography and micro-slicing",
+    "doi": "10.5281/zenodo.1473724",
+    "license": "CC BY 4.0"
+  },
+  "source": {
+    "asset_name": "Bone.ply",
+    "record": "OpenEar 2019 Zenodo 1473724 ZETA Bone.ply",
+    "doi": "10.5281/zenodo.1473724",
+    "license": "CC BY 4.0",
+    "sha256": "380e7ab49bbcb57ac62bd1fd0a1670391c648a7021186ee514d7fe68a67a4573",
+    "coordinate_space": "RAS",
+    "vertex_count": 3559010,
+    "face_count": 7120812
+  },
+  "source_bounds_xyz_mm": {
+    "x": [-17.337502, 62.759331],
+    "y": [-7.444052, 64.921951],
+    "z": [-0.182838, 59.176502]
+  },
+  "derivative": {
+    "embedded_surface": "BONE_LOD in realtime_head_rotation.html",
+    "embedded_payload_sha256": "38c42ad074dc6459e5c64cfa1f3f2cbb8de6335b3ce7d9246228e0abec052c87",
+    "tool": "fast-simplification",
+    "target_face_count": 40000,
+    "vertex_count": 18942,
+    "face_count": 40000,
+    "serialization_precision_decimals": 4,
+    "pre_serialization_bounds_xyz_mm": {
+      "x": [-17.398827, 62.683321],
+      "y": [-7.457007, 64.915882],
+      "z": [-0.147186, 59.235614]
+    },
+    "serialized_bounds_xyz_mm": {
+      "x": [-17.3988, 62.6833],
+      "y": [-7.457, 64.9159],
+      "z": [-0.1472, 59.2356]
+    },
+    "modifications": [
+      "surface/triangle decimation",
+      "serialization and self-contained HTML embedding",
+      "approximate placement relative to the David labyrinth"
+    ],
+    "context_only": true
+  },
+  "guardrails": {
+    "clinical_output_created": false,
+    "patient_specific_output_created": false,
+    "runtime_geometry_promoted": false,
+    "same_specimen_registration_claimed": false,
+    "validated_anatomical_placement_claimed": false
+  }
+}
