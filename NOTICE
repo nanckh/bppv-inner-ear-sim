@@ -39,6 +39,8 @@ Normative reference statistics (cited numeric facts only — not redistributed)
 
 Third-party runtime dependency
 ------------------------------
-The viewers load three.js (r0.184.0) from a CDN at runtime. three.js is
-licensed under the MIT License (https://github.com/mrdoob/three.js). It is not
-vendored in this repository.
+The realtime teaching preview loads a bundled local copy of three.js r184
+(npm 0.184.0: three.core.js, three.module.js, and OrbitControls.js) from its
+sibling vendor/ directory. three.js is licensed under the MIT License
+(https://github.com/mrdoob/three.js).
+Copyright 2010-2026 Three.js Authors.
