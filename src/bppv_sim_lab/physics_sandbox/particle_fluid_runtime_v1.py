@@ -1204,9 +1204,15 @@ class ParticleFluidRuntimeV1Config:
     physics_reference_radius_m: float = 7.5e-6
     physics_confinement_b_m: float | None = None
     physics_particle_radius_m: float | None = None
+    # None keeps the legacy ensemble exactly, including its serialization: this
+    # field is omitted from as_redacted_dict when unset, so an unchanged caller's
+    # config payload stays byte-identical.
+    initial_particle_placement: "InitialParticlePlacementV1 | None" = None
 
     def validate(self) -> "ParticleFluidRuntimeV1Config":
         validate_particle_fluid_runtime_v1_config(self)
+        if self.initial_particle_placement is not None:
+            self.initial_particle_placement.validate()
         return self
 
     @property
@@ -1225,7 +1231,7 @@ class ParticleFluidRuntimeV1Config:
         return "physics_grounded_size_scale_scenario_not_source_calibrated"
 
     def as_redacted_dict(self) -> dict[str, RuntimeConfigValue]:
-        return {
+        payload: dict[str, RuntimeConfigValue] = {
             "contract_id": self.contract_id,
             "canal_id": self.canal_id,
             "literal_provenance": self.literal_provenance,
@@ -1256,6 +1262,68 @@ class ParticleFluidRuntimeV1Config:
             "physics_size_scale_applied": self.physics_size_scale_applied,
             "effective_size_scale_mode": self.effective_size_scale_mode,
         }
+        # Omitted entirely when unset, so the default path's serialized config is
+        # byte-identical to before this field existed.
+        if self.initial_particle_placement is not None:
+            payload["initial_particle_position_norm_range"] = list(
+                self.initial_particle_placement.position_norm_range
+            )
+            payload["initial_particle_placement_centerline_id"] = (
+                self.initial_particle_placement.centerline_id
+            )
+        return payload
+
+
+@dataclass(frozen=True)
+class InitialParticlePlacementV1:
+    """Where debris starts, bound to the centerline the band was calibrated on.
+
+    ``position_norm_range`` is normalized arc length -- but s is a coordinate ON A
+    CURVE, and this runtime can be driven along two different ones: the synthetic
+    centerline carried by ``CanalGeometry``, or a rendered/measured centerline
+    supplied by a caller's ``head_coupled_position_projector``. The SAME s means a
+    different anatomical place on each.
+
+    That is not hypothetical. A band measured on the D1F rendered horizontal
+    centerline was briefly promoted to a global default; on the synthetic
+    horizontal canal, whose equilibria sit elsewhere, it drained 21 of 64
+    particles into the utricle where the textbook contract expects 4, and cut the
+    non-ampullary arm from 60/64 to 43/64. The numbers were right. The curve they
+    belonged to was not.
+
+    So a band never travels alone: it names the centerline it was calibrated on,
+    and the runtime refuses to apply it unless that centerline is the one actually
+    driving the debris.
+    """
+
+    position_norm_range: tuple[float, float]
+    centerline_id: str
+
+    def validate(self) -> "InitialParticlePlacementV1":
+        start, end = self.position_norm_range
+        if not 0.0 <= start < end <= 1.0:
+            raise ValueError(
+                "initial particle placement position_norm_range must satisfy "
+                f"0.0 <= start < end <= 1.0; got ({start}, {end})"
+            )
+        if not self.centerline_id:
+            raise ValueError(
+                "initial particle placement must name the centerline its band was "
+                "calibrated on"
+            )
+        return self
+
+
+# The centerline CanalGeometry carries. A placement naming this is applied on the
+# default drive; a placement naming anything else requires the caller to supply
+# the projector that reads its centerline.
+SYNTHETIC_NORMALIZED_CENTERLINE_ID: Final[str] = (
+    "synthetic_normalized_canal_centerline_v1"
+)
+# The ampullary-duct band, unchanged since this runtime was written. It is the
+# valid default FOR THE SYNTHETIC CENTERLINE, not a universal constant: it is what
+# the 60/64 non-ampullary-arm textbook contract is measured against.
+DEFAULT_INITIAL_POSITION_NORM_RANGE: Final[tuple[float, float]] = (0.035, 0.145)
 
 
 @dataclass(frozen=True)
@@ -1370,6 +1438,24 @@ def build_particle_fluid_runtime_v1_report(
     active_geometry = (geometry or build_synthetic_canal_geometry(active_config.canal_id)).validate()
     if active_geometry.canal_id != active_config.canal_id:
         raise ValueError("runtime config canal_id must match canal geometry")
+    # A placement's band is only meaningful on the centerline it was measured on.
+    # Without a position projector the debris is driven along the geometry's own
+    # synthetic centerline, so a band calibrated elsewhere would silently address
+    # different anatomy -- the exact way a D1F-calibrated band, promoted to the
+    # generic path, drained the utricle. Refuse rather than reinterpret.
+    placement = active_config.initial_particle_placement
+    if (
+        placement is not None
+        and placement.centerline_id != SYNTHETIC_NORMALIZED_CENTERLINE_ID
+        and head_coupled_position_projector is None
+    ):
+        raise ValueError(
+            "initial particle placement was calibrated for a different centerline "
+            f"({placement.centerline_id!r}); it requires the "
+            "head_coupled_position_projector that reads that centerline, but the "
+            "run would use the synthetic geometry centerline "
+            f"({SYNTHETIC_NORMALIZED_CENTERLINE_ID!r})"
+        )
     active_timeline = tuple(timeline or build_default_head_maneuver_timeline(active_config.canal_id))
     validate_head_maneuver_timeline(active_timeline)
     active_state = (
@@ -2242,14 +2328,35 @@ def _timeline_phase_specs_for_canal(
     raise ValueError("unsupported synthetic canal id")
 
 
+def resolve_initial_position_norm_range(
+    config: ParticleFluidRuntimeV1Config,
+) -> tuple[float, float]:
+    """Resolve where the ensemble is laid down, in normalized arc length.
+
+    ``None`` (the default) returns the legacy band, so every existing caller keeps
+    its exact ensemble. A placement is only consulted when one is supplied.
+    """
+
+    placement = config.initial_particle_placement
+    if placement is None:
+        return DEFAULT_INITIAL_POSITION_NORM_RANGE
+    return placement.position_norm_range
+
+
 def build_initial_particle_ensemble(
     config: ParticleFluidRuntimeV1Config,
     geometry: CanalGeometry,
 ) -> tuple[OtoconiumParticle, ...]:
-    """Create deterministic scaled otoconia distributed near the ampullary duct."""
+    """Create deterministic scaled otoconia along the configured placement band.
+
+    Defaults to the legacy ampullary-duct band. See
+    ``InitialParticlePlacementV1`` for why the band is a property of the
+    centerline the debris will be DRIVEN along, not a global constant.
+    """
 
     config.validate()
     geometry.validate()
+    start_norm, max_norm = resolve_initial_position_norm_range(config)
     # When the opt-in physics-grounded mode is on AND a scenario particle radius is
     # supplied, tag every particle with that radius so ``_step_particle`` derives the
     # dimensionless size_scale from the real (a/a_ref)**2 settling ratio. When OFF
@@ -2265,8 +2372,8 @@ def build_initial_particle_ensemble(
     for particle_id in range(config.particle_count):
         lane = particle_id % 8
         band = particle_id // 8
-        position = 0.035 + lane * 0.008 + band * 0.002
-        position = min(position, 0.145)
+        position = start_norm + lane * 0.008 + band * 0.002
+        position = min(position, max_norm)
         region = geometry.region_for_position(position)
         particles.append(
             OtoconiumParticle(

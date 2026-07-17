@@ -2337,7 +2337,7 @@
       },
       {
         "canal_id": "horizontal",
-        "frame_count": 71,
+        "frame_count": 56,
         "mirror_placement_policy": "d1f per-side choreography projected on right registered axes",
         "provocation_id": "rt_lscc_bppv",
         "scenario_card_label": "Rt LSCC",
@@ -2348,7 +2348,7 @@
       },
       {
         "canal_id": "horizontal",
-        "frame_count": 71,
+        "frame_count": 56,
         "mirror_placement_policy": "d1f per-side choreography projected on left sagittal-mirror axes",
         "provocation_id": "lt_lscc_bppv",
         "scenario_card_label": "Lt LSCC",
