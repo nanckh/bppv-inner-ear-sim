@@ -18,5 +18,13 @@ venv/
 # Fetched upstream sources (not vendored — see data/PROVENANCE.md)
 data/raw/
 
+# Local working files that live in this directory but are not part of the
+# release. The publisher already refuses to copy these; nothing stopped a
+# `git add -A` run here from committing them anyway, and AGENTS.md carries
+# absolute local paths while .omc/ carries agent session state.
+.omc/
+AGENTS.md
+uv.lock
+
 # OS
 .DS_Store
