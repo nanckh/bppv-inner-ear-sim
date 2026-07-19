@@ -63,7 +63,93 @@ Ahmadi et al.) is **CC BY 4.0**. Redistributable with attribution.
 **Modifications:** affine registration to the canonical frame, normalization,
 overlay re-rendering.
 
-## 3. Normative reference statistics — cited numbers only
+## 3. Optional temporal-bone context — OpenEar
+
+**What we ship:** a decimated temporal-bone surface embedded as `BONE_LOD` in
+`realtime_head_rotation.html`, instantiated by the viewer as `openearBoneLod`,
+and selectable only through the `temporalBoneContext` context mode. It is an
+optional context layer, not the default human-head model.
+
+**Source and licensing basis (CONFIRMED clean):** OpenEar's `Bone.ply` from:
+
+  > Daniel Manuel Sieber, Peter Erfurt, Samuel John, Gabriel Ribeiro dos
+  > Santos, Daniel Schurzig, Mads Sølvsten Sørensen, Thomas Lenarz. *The OpenEar
+  > library of 3D models of the human temporal bone based on computed tomography
+  > and micro-slicing.* Zenodo. DOI
+  > [10.5281/zenodo.1473724](https://doi.org/10.5281/zenodo.1473724). CC BY 4.0.
+
+**Modifications and boundary:**
+
+- surface/triangle decimation from `Bone.ply` to a browser-delivery LOD;
+- serialization and embedding in the self-contained realtime HTML;
+- approximate placement relative to the separately sourced David labyrinth;
+- context-only presentation, with no same-specimen registration, validated
+  anatomical placement, clinical claim, or patient-specific use.
+
+The public-safe LOD metadata record is
+`data/openear_bone_lod_v0_1_metadata.json`; it records the source hash, bounds,
+decimation tool, face counts, modifications, attribution, and fail-closed
+guardrails without embedding workstation paths or mesh arrays. The full OpenEar
+`Bone.ply` and the lab-only generation record are not vendored into this public
+repository.
+
+## 4. Realtime viewer source-key bibliography resolution
+
+`realtime_head_rotation.json` emits provenance keys for canal-frame normal and
+along-canal axes. Every emitted key is resolved below. A derived, candidate, or
+mirrored key is not an independent measurement and must retain its stated
+boundary.
+
+### Della Santina orientation family
+
+Primary bibliography:
+
+  > Della Santina CC, Potyagaylo V, Migliaccio AA, Minor LB, Carey JP.
+  > *Orientation of human semicircular canals measured by three-dimensional
+  > multiplanar CT reconstruction.* J Assoc Res Otolaryngol. 2005;6:191-206.
+  > DOI [10.1007/s10162-005-0003-x](https://doi.org/10.1007/s10162-005-0003-x).
+
+- `della_santina_2005_human_scc_orientation`: Della Santina Reid-frame canal
+  orientation source.
+- `della_santina_2005_pairwise_normal_cross_anterior_seed`: a pairwise-normal
+  cross-product seed derived from the Della Santina orientation family; it is
+  not an independently reported anterior centerline.
+- `sagittal_mirror_of_right_native_della_santina_2005_pairwise_normal_cross_anterior_seed`:
+  declared sagittal mirror of the preceding right-native derived seed; it is
+  not an independent left anatomical oracle.
+
+### Bradshaw / Johnson Chacko candidate families
+
+Primary bibliographies:
+
+  > Bradshaw AP, Curthoys IS, et al. *A mathematical model of human
+  > semicircular canal geometry: a new basis for interpreting vestibular
+  > physiology.* J Assoc Res Otolaryngol. 2010;11:145-159. DOI
+  > [10.1007/s10162-009-0195-6](https://doi.org/10.1007/s10162-009-0195-6).
+
+  > Johnson Chacko L, et al. *Analysis of Vestibular Labyrinthine Geometry and
+  > Variation in the Human Temporal Bone.* Front Neurosci. 2018;12:107. DOI
+  > [10.3389/fnins.2018.00107](https://doi.org/10.3389/fnins.2018.00107).
+
+- `posterior_pscc_bradshaw_johnson_endpoint_blended_candidate`: candidate PSCC
+  along-axis combining Bradshaw geometry with Johnson Chacko endpoint/length
+  anchors; candidate status remains explicit.
+- `sagittal_mirror_of_right_native_posterior_pscc_bradshaw_johnson_endpoint_blended_candidate`:
+  declared sagittal mirror of that right-native candidate; not an independent
+  left anatomical oracle.
+- `horizontal_lscc_bradshaw_u3d_ampulla_utricle_registered_candidate`:
+  right-native candidate LSCC along-axis derived from the Bradshaw geometry
+  family and registered ampulla/utricle endpoint context.
+- `sagittal_mirror_of_right_native_horizontal_lscc_bradshaw_u3d_ampulla_utricle_registered_candidate`:
+  declared sagittal mirror of that right-native LSCC candidate; not an
+  independent left anatomical oracle.
+
+The canonical internal Johnson Chacko bibliography key is
+`johnson_chacko_2018_vestibular_labyrinthine_geometry`; it resolves to the
+Johnson Chacko citation above. The emitted composite keys preserve candidate
+and transform lineage rather than pretending to be raw paper identifiers.
+
+## 5. Normative reference statistics — cited numbers only
 
 We embed **only numeric normative values** (means/SDs/ranges) for
 cross-validation. We redistribute **no figures, text, or meshes** from these
@@ -88,6 +174,10 @@ automates retrieval of:
 
 - David 2016 Supplementary Data 1-3 (from the Sci. Rep. article page);
 - IE-Map (from Zenodo 10625570).
+
+The optional OpenEar temporal-bone context is traced separately to Zenodo
+record 1473724 / DOI 10.5281/zenodo.1473724 and to the source LOD record named
+in section 3. `fetch_sources.py` does not currently claim to fetch OpenEar.
 
 Run `python data/fetch_sources.py --help` for details. The derived,
 web-embedded geometry shipped here was produced from these sources via the
