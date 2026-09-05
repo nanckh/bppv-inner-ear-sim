@@ -11,9 +11,11 @@ abstract: >-
 type: software
 version: "0.1.0"
 license: MIT
+date-released: "2026-09-05"
 authors:
   - family-names: Choi
-    given-names: "Mark Kwang Hee"
+    given-names: "Kwanghee"
+    orcid: "https://orcid.org/0009-0000-5941-6746"
 keywords:
   - BPPV
   - vestibular
